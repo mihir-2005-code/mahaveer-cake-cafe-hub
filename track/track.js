@@ -300,7 +300,7 @@
       if (document.visibilityState === 'visible') {
         fetchOrder({ silent: true });
       }
-    }, 25000);
+    }, 12000);
   }
 
   function stopPollingFallback() {
@@ -315,13 +315,14 @@
 
     const topic = `order:${channelKey}`;
     realtimeSub = supabaseClient
-      .channel(topic)
+      .channel(topic, { config: { broadcast: { self: false } } })
       .on('broadcast', { event: 'status_update' }, (msg) => {
         const update = msg?.payload;
         if (!update || !currentOrder) return;
 
         const nextStatus = update.order_status || currentOrder.order_status;
         const statusChanged = nextStatus !== currentOrder.order_status;
+        const paymentChanged = Boolean(update.payment_status && update.payment_status !== currentOrder.payment_status);
 
         currentOrder.order_status = nextStatus;
         if (update.payment_status) {
@@ -340,10 +341,12 @@
             },
           ];
           showToast(`Status updated: ${STATUS_LABELS[nextStatus] || nextStatus}`);
+        } else if (paymentChanged) {
+          showToast(`Payment updated: ${PAYMENT_STATUS_LABELS[update.payment_status] || update.payment_status}`);
         }
 
         renderOrder(currentOrder);
-        // Gently resync full authoritative timeline from server
+        // Resync full authoritative timeline from server
         fetchOrder({ silent: true });
       })
       .subscribe((status) => {
@@ -351,6 +354,7 @@
           livePillEl.classList.add('is-live');
           liveTextEl.textContent = 'Live updates active';
           stopPollingFallback();
+          if (currentOrder) fetchOrder({ silent: true });
         } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
           livePillEl.classList.remove('is-live');
           liveTextEl.textContent = 'Auto-refreshing…';
@@ -375,9 +379,23 @@
     showToast('Status refreshed');
   });
 
-  document.addEventListener('visibilitychange', () => {
+  const syncIfActive = () => {
     if (document.visibilityState === 'visible' && currentOrder) {
       fetchOrder({ silent: true });
+    }
+  };
+
+  document.addEventListener('visibilitychange', syncIfActive);
+  window.addEventListener('focus', syncIfActive);
+  window.addEventListener('online', syncIfActive);
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted && currentOrder) fetchOrder({ silent: true });
+  });
+  window.addEventListener('pagehide', () => {
+    stopPollingFallback();
+    if (realtimeSub && supabaseClient) {
+      supabaseClient.removeChannel(realtimeSub);
+      realtimeSub = null;
     }
   });
 
