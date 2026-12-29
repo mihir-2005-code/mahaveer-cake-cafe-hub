@@ -842,7 +842,7 @@
         <div class="bag-drawer__head">
           <div>
             <h2 id="bagTitle" class="bag-drawer__title">Your Order</h2>
-            <p class="bag-drawer__sub">Direct WhatsApp checkout &middot; No extra app fees</p>
+            <p class="bag-drawer__sub" id="bagSubtitle">Order online &amp; track live &middot; No account needed</p>
           </div>
           <button type="button" class="icon-close" id="closeBagBtn" aria-label="Close order bag">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -851,68 +851,190 @@
           </button>
         </div>
 
-        <!-- Live Free Treat Progress -->
-        <div class="perk-progress" id="perkProgress">
-          <div class="perk-progress__top">
-            <span id="perkText">Add <strong>&#8377;999</strong> more for a FREE Cold Cappuccino or Choco Lava!</span>
+        <!-- STEP 1: BAG ITEMS -->
+        <div class="bag-step" id="bagStepCart">
+          <!-- Live Free Treat Progress -->
+          <div class="perk-progress" id="perkProgress">
+            <div class="perk-progress__top">
+              <span id="perkText">Add <strong>&#8377;999</strong> more for a FREE Cold Cappuccino or Choco Lava!</span>
+            </div>
+            <div class="perk-progress__track" aria-hidden="true">
+              <div class="perk-progress__fill" id="perkFill" style="width: 0%"></div>
+            </div>
+            <div class="freebie-picker" id="freebiePicker" hidden>
+              <span class="freebie-picker__label">Choose your free treat:</span>
+              <div class="freebie-options" id="freebieOptions"></div>
+            </div>
           </div>
-          <div class="perk-progress__track" aria-hidden="true">
-            <div class="perk-progress__fill" id="perkFill" style="width: 0%"></div>
+
+          <!-- Items List -->
+          <div class="bag-items" id="bagItems">
+            <div class="bag-empty">
+              <p class="bag-empty__title">Your bag is empty</p>
+              <p class="bag-empty__text">Add pizzas, burgers, shakes, or a value combo from the menu to get started.</p>
+            </div>
           </div>
-          <div class="freebie-picker" id="freebiePicker" hidden>
-            <span class="freebie-picker__label">Choose your free treat:</span>
-            <div class="freebie-options">
-              <label>
-                <input type="radio" name="freebie" value="Free Cold Cappuccino" checked />
-                <span>Cold Cappuccino</span>
-              </label>
-              <label>
-                <input type="radio" name="freebie" value="Free Choco Lava" />
-                <span>Choco Lava</span>
-              </label>
+
+          <!-- Recent Orders Link (if customer placed an order in this browser) -->
+          <div class="recent-orders-bar" id="recentOrdersBar" hidden></div>
+
+          <!-- Step 1 Footer -->
+          <div class="bag-drawer__foot" id="bagFooter" hidden>
+            <div class="bag-total-row">
+              <span>Subtotal</span>
+              <strong id="bagSubtotal">&#8377;0</strong>
+            </div>
+
+            <div class="bag-cta-row">
+              <button type="button" class="btn btn--primary btn--full" id="proceedCheckoutBtn">
+                Proceed to Checkout &rarr;
+              </button>
+              <div class="bag-secondary-actions">
+                <button type="button" class="link-btn" id="sendWhatsappOrder">Order on WhatsApp</button>
+                <button type="button" class="link-btn" id="copyOrderBtn">Copy Summary</button>
+                <button type="button" class="link-btn link-btn--muted" id="clearBagBtn">Clear Bag</button>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- Items List -->
-        <div class="bag-items" id="bagItems">
-          <div class="bag-empty">
-            <p class="bag-empty__title">Your bag is empty</p>
-            <p class="bag-empty__text">Add pizzas, burgers, shakes, or a value combo from the menu to get started.</p>
+        <!-- STEP 2: CHECKOUT FORM -->
+        <form class="bag-step bag-checkout-form" id="bagStepCheckout" hidden>
+          <div class="checkout-scroll">
+            <button type="button" class="back-link-btn" id="backToCartBtn">&larr; Back to bag</button>
+
+            <div class="checkout-group">
+              <span class="checkout-label">Fulfillment</span>
+              <div class="fulfillment-toggle fulfillment-toggle--two" role="radiogroup" aria-label="Choose pickup or home delivery">
+                <button type="button" class="fulfillment-btn is-active" data-mode="pickup">Pickup</button>
+                <button type="button" class="fulfillment-btn" data-mode="delivery">Home Delivery</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="checkoutName">Full Name *</label>
+              <input
+                type="text"
+                id="checkoutName"
+                name="customer_name"
+                required
+                minlength="2"
+                maxlength="100"
+                autocomplete="name"
+                placeholder="e.g., Priya Sahoo"
+              />
+            </div>
+
+            <div class="field">
+              <label for="checkoutPhone">Mobile Number *</label>
+              <input
+                type="tel"
+                id="checkoutPhone"
+                name="customer_phone"
+                required
+                minlength="8"
+                maxlength="20"
+                autocomplete="tel"
+                inputmode="tel"
+                placeholder="e.g., +91 98765 43210"
+              />
+            </div>
+
+            <div class="field" id="addressFieldWrap" hidden>
+              <label for="checkoutAddress">Delivery Address *</label>
+              <textarea
+                id="checkoutAddress"
+                name="delivery_address"
+                rows="2"
+                maxlength="500"
+                autocomplete="street-address"
+                placeholder="House/plot no., street, landmark in Bhanjanagar"
+              ></textarea>
+            </div>
+
+            <div class="field">
+              <label for="orderNote">Special Instructions (Optional)</label>
+              <input
+                type="text"
+                id="orderNote"
+                name="special_instructions"
+                maxlength="500"
+                placeholder="Extra spicy, less ice, call on arrival"
+              />
+            </div>
+
+            <div class="checkout-group">
+              <span class="checkout-label">Payment Method *</span>
+              <div class="payment-options" id="paymentOptions"></div>
+            </div>
+
+            <div class="checkout-error" id="checkoutError" role="alert" hidden></div>
+
+            <p class="checkout-disclaimer">
+              Order starts as <strong>Pending</strong> until the cafe confirms it. Final prices are verified on our server.
+            </p>
           </div>
-        </div>
 
-        <!-- Checkout Footer -->
-        <div class="bag-drawer__foot" id="bagFooter" hidden>
-          <div class="fulfillment-toggle" role="radiogroup" aria-label="Order type">
-            <button type="button" class="fulfillment-btn is-active" data-mode="Dine-In">Dine-In</button>
-            <button type="button" class="fulfillment-btn" data-mode="Takeaway">Takeaway</button>
-            <button type="button" class="fulfillment-btn" data-mode="Delivery">Delivery</button>
-          </div>
-
-          <input
-            type="text"
-            class="bag-note"
-            id="orderNote"
-            placeholder="Note (e.g., extra spicy, less ice, landmark)"
-          />
-
-          <div class="bag-total-row">
-            <span>Estimated Total</span>
-            <strong id="bagSubtotal">&#8377;0</strong>
-          </div>
-
-          <div class="bag-cta-row">
-            <button type="button" class="btn btn--primary btn--full" id="sendWhatsappOrder">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z" />
-                <path d="M12.004 2C6.486 2 2 6.486 2 12.004c0 1.766.463 3.49 1.341 5.005L2 22l5.125-1.345a9.953 9.953 0 0 0 4.879 1.269c5.518 0 10.004-4.486 10.004-10.004C22.008 6.486 17.522 2 12.004 2zm0 18.23a8.21 8.21 0 0 1-4.187-1.147l-.3-.178-3.116.817.832-3.038-.195-.311a8.21 8.21 0 0 1-1.26-4.37c0-4.544 3.696-8.24 8.23-8.24 4.544 0 8.24 3.696 8.24 8.24 0 4.534-3.696 8.227-8.244 8.227z" />
-              </svg>
-              Send Order on WhatsApp
+          <div class="bag-drawer__foot">
+            <div class="bag-total-row">
+              <span>Order Total</span>
+              <strong id="checkoutTotal">&#8377;0</strong>
+            </div>
+            <button type="submit" class="btn btn--primary btn--full" id="placeOrderBtn">
+              Place Order
             </button>
-            <div class="bag-secondary-actions">
-              <button type="button" class="link-btn" id="copyOrderBtn">Copy Summary</button>
-              <button type="button" class="link-btn link-btn--muted" id="clearBagBtn">Clear Bag</button>
+          </div>
+        </form>
+
+        <!-- STEP 3: ORDER CONFIRMATION -->
+        <div class="bag-step bag-success" id="bagStepSuccess" hidden>
+          <div class="checkout-scroll">
+            <div class="success-icon" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+            </div>
+            <h3 class="success-title" id="successHeading">Order Received!</h3>
+            <p class="success-sub" id="successMessage">Your order is waiting for cafe confirmation.</p>
+
+            <div class="success-summary">
+              <div class="success-row">
+                <span>Order Number</span>
+                <strong id="successOrderNumber">—</strong>
+              </div>
+              <div class="success-row">
+                <span>Status</span>
+                <span class="status-badge status-badge--pending" id="successStatus">Pending</span>
+              </div>
+              <div class="success-row">
+                <span>Total Amount</span>
+                <strong id="successTotal">&#8377;0</strong>
+              </div>
+              <div class="success-row" id="successFreebieRow" hidden>
+                <span>Free Treat</span>
+                <strong id="successFreebie">—</strong>
+              </div>
+            </div>
+
+            <div class="upi-box" id="successUpiBox" hidden>
+              <strong>Direct UPI Payment</strong>
+              <p class="upi-box__text">
+                Pay <strong id="successUpiAmount">&#8377;0</strong> to
+                <code id="successUpiId">—</code> (<span id="successUpiName">Mahaveer Cake &amp; Cafe Hub</span>)
+                and mention your order number.
+              </p>
+            </div>
+
+            <div class="success-actions">
+              <a href="track/" class="btn btn--primary btn--full" id="trackOrderLink">
+                Track Live Order Status &rarr;
+              </a>
+              <button type="button" class="btn btn--outline btn--full" id="copyTrackingLinkBtn">
+                Copy Tracking Link
+              </button>
+              <button type="button" class="btn btn--outline btn--full" id="newOrderBtn">
+                Done
+              </button>
             </div>
           </div>
         </div>
@@ -922,6 +1044,8 @@
     <!-- Toast Notification -->
     <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" defer></script>
+    <script src="config.js" defer></script>
     <script src="script.js" defer></script>
   </body>
 </html>

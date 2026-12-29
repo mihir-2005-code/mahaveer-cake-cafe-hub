@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Admin Dashboard — Mahaveer Cake &amp; Cafe Hub</title>
+    <meta name="theme-color" content="#1a100c" />
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../styles.css" />
+    <link rel="stylesheet" href="admin.css" />
+  </head>
+  <body class="admin-body">
+    <!-- LOGIN VIEW -->
+    <main class="auth-screen" id="authScreen">
+      <div class="auth-card">
+        <div class="auth-brand">
+          <span class="brand__mark" aria-hidden="true">
+            <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="18" cy="18" r="16.5" stroke="currentColor" stroke-width="1.25" />
+              <path
+                d="M11 23.5V16.5L18 20.5L25 16.5V23.5"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M13.5 14C13.5 12 15.2 10.5 18 10.5C20.8 10.5 22.5 12 22.5 14"
+                stroke="currentColor"
+                stroke-width="1.35"
+                stroke-linecap="round"
+              />
+              <circle cx="18" cy="9.2" r="1.2" fill="currentColor" />
+            </svg>
+          </span>
+          <div>
+            <div class="brand__name">Mahaveer</div>
+            <div class="brand__sub">Cafe Admin Portal</div>
+          </div>
+        </div>
+
+        <h1 class="auth-title">Sign in to manage orders</h1>
+        <p class="auth-sub">Authorized administrators only. Public registration is disabled.</p>
+
+        <form id="loginForm" class="auth-form">
+          <div class="field">
+            <label for="loginEmail">Email Address</label>
+            <input
+              type="email"
+              id="loginEmail"
+              name="email"
+              required
+              autocomplete="email"
+              placeholder="owner@mahaveercafe.com"
+            />
+          </div>
+          <div class="field">
+            <label for="loginPassword">Password</label>
+            <input
+              type="password"
+              id="loginPassword"
+              name="password"
+              required
+              autocomplete="current-password"
+              placeholder="Enter password"
+            />
+          </div>
+
+          <div class="checkout-error" id="loginError" role="alert" hidden></div>
+
+          <button type="submit" class="btn btn--primary btn--full" id="loginBtn">Sign In</button>
+        </form>
+
+        <p class="auth-back"><a href="../">&larr; Back to storefront</a></p>
+      </div>
+    </main>
+
+    <!-- AUTHENTICATED DASHBOARD -->
+    <div id="dashboardShell" hidden>
+      <header class="site-header is-scrolled admin-header">
+        <div class="container header-inner">
+          <a href="../" class="brand" aria-label="View Storefront">
+            <span class="brand__mark" aria-hidden="true">
+              <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="18" cy="18" r="16.5" stroke="currentColor" stroke-width="1.25" />
+                <path
+                  d="M11 23.5V16.5L18 20.5L25 16.5V23.5"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M13.5 14C13.5 12 15.2 10.5 18 10.5C20.8 10.5 22.5 12 22.5 14"
+                  stroke="currentColor"
+                  stroke-width="1.35"
+                  stroke-linecap="round"
+                />
+                <circle cx="18" cy="9.2" r="1.2" fill="currentColor" />
+              </svg>
+            </span>
+            <span class="brand__text">
+              <span class="brand__name">Mahaveer</span>
+              <span class="brand__sub">Admin Dashboard</span>
+            </span>
+          </a>
+
+          <div class="admin-header__right">
+            <span class="admin-email" id="adminEmailLabel"></span>
+            <button type="button" class="btn btn--outline btn--admin-sm" id="logoutBtn">Log Out</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="container admin-main">
+        <!-- Navigation Tabs -->
+        <nav class="admin-tabs" aria-label="Dashboard sections">
+          <button type="button" class="admin-tab is-active" data-tab="orders">Orders</button>
+          <button type="button" class="admin-tab" data-tab="menu">Menu &amp; Settings</button>
+        </nav>
+
+        <!-- ORDERS TAB -->
+        <section id="ordersPanel">
+          <div class="admin-top-bar">
+            <div>
+              <h1 class="admin-heading">Orders Overview</h1>
+              <p class="admin-sub">Accept, prepare, complete, and update live customer tracking.</p>
+            </div>
+            <div class="admin-top-actions">
+              <button type="button" class="btn btn--outline btn--admin-sm" id="refreshOrdersBtn">
+                Refresh Orders
+              </button>
+            </div>
+          </div>
+
+          <!-- KPI Cards -->
+          <div class="kpi-grid" id="kpiGrid">
+            <div class="kpi-card">
+              <span class="kpi-label">Total Orders</span>
+              <strong class="kpi-val" id="kpiTotal">0</strong>
+            </div>
+            <div class="kpi-card kpi-card--pending">
+              <span class="kpi-label">Pending</span>
+              <strong class="kpi-val" id="kpiPending">0</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Accepted / Active</span>
+              <strong class="kpi-val" id="kpiAccepted">0</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Completed</span>
+              <strong class="kpi-val" id="kpiCompleted">0</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Today&rsquo;s Orders</span>
+              <strong class="kpi-val" id="kpiToday">0</strong>
+            </div>
+            <div class="kpi-card kpi-card--paid">
+              <span class="kpi-label">Collected Revenue (Paid)</span>
+              <strong class="kpi-val" id="kpiCollected">&#8377;0</strong>
+            </div>
+            <div class="kpi-card kpi-card--unpaid">
+              <span class="kpi-label">Unpaid (Accepted / Done)</span>
+              <strong class="kpi-val" id="kpiUnpaid">&#8377;0</strong>
+            </div>
+          </div>
+
+          <!-- Filters -->
+          <div class="orders-toolbar">
+            <input
+              type="search"
+              id="orderSearch"
+              class="admin-search"
+              placeholder="Search order #, name, or phone..."
+            />
+            <div class="status-filter-row" id="statusFilters" role="tablist" aria-label="Filter orders by status"></div>
+          </div>
+
+          <div class="checkout-error" id="ordersError" role="alert" hidden></div>
+
+          <!-- Orders List -->
+          <div class="orders-list" id="ordersList" aria-live="polite">
+            <div class="admin-empty">Loading orders...</div>
+          </div>
+        </section>
+
+        <!-- MENU & SETTINGS TAB -->
+        <section id="menuPanel" hidden>
+          <div class="admin-top-bar">
+            <div>
+              <h1 class="admin-heading">Menu &amp; Store Settings</h1>
+              <p class="admin-sub">Changes apply immediately to the live menu. Past orders keep their original price snapshots.</p>
+            </div>
+            <div class="admin-top-actions">
+              <button type="button" class="btn btn--primary btn--admin-sm" id="addProductBtn">+ Add Product</button>
+            </div>
+          </div>
+
+          <div class="checkout-error" id="menuError" role="alert" hidden></div>
+
+          <!-- Store Settings -->
+          <div class="settings-card">
+            <h2 class="settings-title">Store &amp; Payment Settings</h2>
+            <form id="settingsForm" class="settings-grid">
+              <label class="switch-row">
+                <input type="checkbox" id="setAcceptingOrders" />
+                <span><strong>Accepting Online Orders</strong> (shows paused banner when off)</span>
+              </label>
+
+              <label class="switch-row">
+                <input type="checkbox" id="setUpiEnabled" />
+                <span><strong>Enable Direct UPI Payment</strong> at checkout</span>
+              </label>
+
+              <div class="field">
+                <label for="setUpiId">UPI ID (required if UPI enabled)</label>
+                <input type="text" id="setUpiId" maxlength="120" placeholder="e.g., mahaveercafe@upi" />
+              </div>
+
+              <div class="field">
+                <label for="setUpiName">UPI Payee Name</label>
+                <input type="text" id="setUpiName" maxlength="120" placeholder="Mahaveer Cake & Cafe Hub" />
+              </div>
+
+              <div class="field">
+                <label for="setFreeThreshold">Free Treat Threshold (&#8377;)</label>
+                <input type="number" id="setFreeThreshold" min="0" step="1" value="999" />
+              </div>
+
+              <div class="settings-actions">
+                <button type="submit" class="btn btn--primary btn--admin-sm" id="saveSettingsBtn">Save Settings</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Categories Management -->
+          <div class="settings-card">
+            <div class="settings-head">
+              <h2 class="settings-title">Categories</h2>
+              <button type="button" class="btn btn--outline btn--admin-sm" id="toggleCatFormBtn">+ Add Category</button>
+            </div>
+
+            <form id="categoryForm" class="inline-cat-form" hidden>
+              <input type="hidden" id="catEditId" />
+              <div class="field">
+                <label for="catName">Category Name</label>
+                <input type="text" id="catName" required maxlength="80" placeholder="e.g., Momos" />
+              </div>
+              <div class="field">
+                <label for="catSlug">Slug</label>
+                <input type="text" id="catSlug" required pattern="^[a-z0-9]+(?:-[a-z0-9]+)*$" placeholder="e.g., momos" />
+              </div>
+              <div class="field field--narrow">
+                <label for="catOrder">Order</label>
+                <input type="number" id="catOrder" value="12" min="0" step="1" />
+              </div>
+              <div class="inline-cat-actions">
+                <button type="submit" class="btn btn--primary btn--admin-sm" id="saveCatBtn">Save</button>
+                <button type="button" class="btn btn--outline btn--admin-sm" id="cancelCatBtn">Cancel</button>
+              </div>
+            </form>
+
+            <div class="cat-list" id="adminCategoryList"></div>
+          </div>
+
+          <!-- Products Management -->
+          <div class="settings-card">
+            <div class="settings-head">
+              <h2 class="settings-title">Products</h2>
+              <span class="admin-sub" id="adminProductCount">0 products</span>
+            </div>
+
+            <div class="menu-admin-toolbar">
+              <input type="search" id="adminProductSearch" class="admin-search" placeholder="Search products..." />
+              <select id="adminProductCategoryFilter" class="admin-select" aria-label="Filter products by category">
+                <option value="all">All Categories</option>
+              </select>
+            </div>
+
+            <div class="admin-product-list" id="adminProductList"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- CONFIRMATION MODAL (<dialog>) -->
+    <dialog class="confirm-dialog" id="confirmDialog" aria-labelledby="confirmTitle">
+      <form method="dialog" class="confirm-card" id="confirmForm">
+        <h2 id="confirmTitle" class="confirm-title">Confirm Action</h2>
+        <p id="confirmMessage" class="confirm-message"></p>
+        <div class="field" id="confirmNoteWrap">
+          <label for="confirmNote">Optional update note (visible on customer tracking timeline)</label>
+          <input type="text" id="confirmNote" maxlength="300" placeholder="e.g., Ready in 20 minutes" />
+        </div>
+        <div class="confirm-actions">
+          <button type="button" class="btn btn--outline" id="confirmCancelBtn">Cancel</button>
+          <button type="submit" class="btn btn--primary" id="confirmOkBtn">Confirm</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- PRODUCT EDITOR MODAL (<dialog>) -->
+    <dialog class="confirm-dialog product-dialog" id="productDialog" aria-labelledby="productDialogTitle">
+      <form class="confirm-card product-form" id="productForm">
+        <div class="settings-head">
+          <h2 id="productDialogTitle" class="confirm-title">Add Product</h2>
+          <button type="button" class="icon-close" id="closeProductDialogBtn" aria-label="Close">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <input type="hidden" id="prodId" />
+
+        <div class="form-row">
+          <div class="field">
+            <label for="prodName">Product Name *</label>
+            <input type="text" id="prodName" required maxlength="120" placeholder="e.g., Corn Pizza" />
+          </div>
+          <div class="field">
+            <label for="prodSku">SKU (URL slug) *</label>
+            <input type="text" id="prodSku" required pattern="^[a-z0-9]+(?:-[a-z0-9]+)*$" placeholder="e.g., pizza-corn" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="prodCategory">Category *</label>
+            <select id="prodCategory" required></select>
+          </div>
+          <div class="field">
+            <label for="prodPrice">Base Price (&#8377;) *</label>
+            <input type="number" id="prodPrice" required min="0" step="1" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="prodDesc">Description</label>
+          <textarea id="prodDesc" rows="2" maxlength="500" placeholder="Short appetizing description"></textarea>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="prodBadge">Badge (Optional)</label>
+            <input type="text" id="prodBadge" maxlength="40" placeholder="e.g., Bestseller" />
+          </div>
+          <div class="field">
+            <label for="prodOrder">Sort Order</label>
+            <input type="number" id="prodOrder" value="1" min="0" step="1" />
+          </div>
+        </div>
+
+        <div class="checkbox-grid">
+          <label class="switch-row">
+            <input type="checkbox" id="prodVeg" checked />
+            <span>Vegetarian</span>
+          </label>
+          <label class="switch-row">
+            <input type="checkbox" id="prodAvailable" checked />
+            <span>Available</span>
+          </label>
+          <label class="switch-row">
+            <input type="checkbox" id="prodCheese" />
+            <span>Allow Extra Cheese</span>
+          </label>
+        </div>
+
+        <div class="field" id="prodCheesePriceWrap" hidden>
+          <label for="prodCheesePrice">Extra Cheese Price (&#8377;)</label>
+          <input type="number" id="prodCheesePrice" min="0" step="1" value="10" />
+        </div>
+
+        <!-- Variants Editor -->
+        <div class="variants-editor">
+          <div class="settings-head">
+            <span class="checkout-label">Sizes / Variants (Optional, e.g. S / M / L)</span>
+            <button type="button" class="link-btn" id="addVariantRowBtn">+ Add Variant</button>
+          </div>
+          <div id="variantRows" class="variant-rows"></div>
+        </div>
+
+        <div class="checkout-error" id="productFormError" role="alert" hidden></div>
+
+        <div class="confirm-actions">
+          <button type="button" class="btn btn--outline" id="cancelProductBtn">Cancel</button>
+          <button type="submit" class="btn btn--primary" id="saveProductBtn">Save Product</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" defer></script>
+    <script src="../config.js" defer></script>
+    <script src="admin.js" defer></script>
+  </body>
+</html>

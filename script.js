@@ -1,472 +1,104 @@
 /* ==========================================================================
-   Mahaveer Cake & Cafe Hub — Interactive Menu, Order Bag & WhatsApp Flow
+   Mahaveer Cake & Cafe Hub — Storefront, Supabase Live Menu & Online Checkout
    Shop No 55, Baunsalundi, Bhanjanagar, Odisha 761133 · +91 77355 66669
    ========================================================================== */
 
 (() => {
   'use strict';
 
-  const WHATSAPP_NUMBER = '917735566669';
-  const FREE_TREAT_THRESHOLD = 999;
-  const STORAGE_KEY = 'mahaveer_cafe_bag_v1';
+  const CONFIG = window.APP_CONFIG || {};
+  const SUPABASE_URL = CONFIG.SUPABASE_URL || '';
+  const SUPABASE_KEY = CONFIG.SUPABASE_PUBLISHABLE_KEY || '';
+  const WHATSAPP_NUMBER = CONFIG.CAFE_WHATSAPP || '917735566669';
 
-  const CATEGORIES = [
-    { id: 'All', label: 'All Items' },
-    { id: 'Pizza', label: 'Pizza' },
-    { id: 'Burger', label: 'Burgers' },
-    { id: 'Sandwich', label: 'Sandwiches' },
-    { id: 'Pasta & Bread', label: 'Pasta & Bread' },
-    { id: 'Dessert', label: 'Desserts' },
-    { id: 'Coffee', label: 'Coffee' },
-    { id: 'Drinks', label: 'Mocktails & Shakes' },
-    { id: 'Fresh Juice', label: 'Fresh Juice' },
-    { id: 'Ice-Cream', label: 'Ice-Cream' },
-    { id: 'Cookies', label: 'Cookies' },
-    { id: 'Combos', label: 'Combos' },
-  ];
+  const STORAGE_KEY = 'mahaveer_cafe_bag_v2';
+  const RECENT_ORDERS_KEY = 'mahaveer_recent_orders_v1';
 
-  // Complete menu transcribed directly from Mahaveer Cake & Cafe Hub menu cards
-  const MENU_ITEMS = [
-    // Pizzas (S / M / L)
-    {
-      id: 'pizza-margherita',
-      name: 'Margherita Pizza',
-      category: 'Pizza',
-      diet: 'veg',
-      desc: 'Classic tomato basil sauce topped with generous melted mozzarella cheese.',
-      sizes: [
-        { label: 'S', price: 100 },
-        { label: 'M', price: 190 },
-        { label: 'L', price: 290 },
-      ],
-    },
-    {
-      id: 'pizza-paneer',
-      name: 'Paneer Pizza',
-      category: 'Pizza',
-      diet: 'veg',
-      badge: 'Bestseller',
-      desc: 'Spiced soft paneer cubes, crunchy capsicum, onion & bubbling cheese.',
-      sizes: [
-        { label: 'S', price: 150 },
-        { label: 'M', price: 270 },
-        { label: 'L', price: 400 },
-      ],
-    },
-    {
-      id: 'pizza-mushroom',
-      name: 'Mushroom Pizza',
-      category: 'Pizza',
-      diet: 'veg',
-      desc: 'Savory sautéed mushrooms, herbs, olives & golden mozzarella.',
-      sizes: [
-        { label: 'S', price: 150 },
-        { label: 'M', price: 270 },
-        { label: 'L', price: 400 },
-      ],
-    },
-    {
-      id: 'pizza-veg-spl',
-      name: 'Veg. Special Pizza',
-      category: 'Pizza',
-      diet: 'veg',
-      badge: 'Chef Special',
-      desc: 'Loaded house-special garden veggies, paneer, corn, mushroom & extra cheese.',
-      sizes: [
-        { label: 'S', price: 200 },
-        { label: 'M', price: 370 },
-        { label: 'L', price: 540 },
-      ],
-    },
-    {
-      id: 'pizza-chicken',
-      name: 'Chicken Pizza',
-      category: 'Pizza',
-      diet: 'nonveg',
-      badge: 'Popular',
-      desc: 'Juicy seasoned chicken chunks, crisp veggies & rich baked mozzarella.',
-      sizes: [
-        { label: 'S', price: 200 },
-        { label: 'M', price: 390 },
-        { label: 'L', price: 590 },
-      ],
-    },
+  const supabaseClient =
+    window.supabase && SUPABASE_URL && SUPABASE_KEY
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+      : null;
 
-    // Burgers (+ Extra Cheese ₹10)
-    {
-      id: 'burger-veg',
-      name: 'Veg Burger',
-      category: 'Burger',
-      diet: 'veg',
-      price: 50,
-      extraCheese: 10,
-      desc: 'Crispy golden veg patty with fresh lettuce, onion & creamy house sauce.',
-    },
-    {
-      id: 'burger-paneer',
-      name: 'Paneer Burger',
-      category: 'Burger',
-      diet: 'veg',
-      price: 60,
-      extraCheese: 10,
-      badge: 'Popular',
-      desc: 'Crisp spiced paneer fillet layered in a toasted soft cafe bun.',
-    },
-    {
-      id: 'burger-mushroom',
-      name: 'Mushroom Burger',
-      category: 'Burger',
-      diet: 'veg',
-      price: 60,
-      extraCheese: 10,
-      desc: 'Herb-seasoned mushroom filling with tangy sauce & crisp veggies.',
-    },
-    {
-      id: 'burger-pizza',
-      name: 'Burger Pizza',
-      category: 'Burger',
-      diet: 'veg',
-      price: 70,
-      extraCheese: 10,
-      badge: 'Fusion Hit',
-      desc: 'Oven-baked bun stuffed with pizza sauce, veggies, herbs & gooey cheese.',
-    },
-    {
-      id: 'burger-chicken',
-      name: 'Chicken Burger',
-      category: 'Burger',
-      diet: 'nonveg',
-      price: 80,
-      extraCheese: 10,
-      badge: 'Bestseller',
-      desc: 'Tender crispy chicken patty topped with slaw, mayo & toasted bun.',
-    },
+  // Store state hydrated from Supabase
+  let storeSettings = {
+    upi_enabled: false,
+    upi_id: null,
+    upi_payee_name: 'Mahaveer Cake & Cafe Hub',
+    free_treat_threshold: 999,
+    free_treat_options: ['Cold Cappuccino', 'Choco Lava'],
+    is_accepting_orders: true,
+  };
+  let categories = [{ slug: 'all', name: 'All Items' }];
+  let menuItems = [];
+  let isMenuLoading = true;
+  let menuLoadError = null;
 
-    // Sandwiches (+ Extra Cheese ₹10)
-    {
-      id: 'sandwich-veg',
-      name: 'Veg Sandwich',
-      category: 'Sandwich',
-      diet: 'veg',
-      price: 50,
-      extraCheese: 10,
-      desc: 'Toasted cafe sandwich packed with fresh garden veggies & green chutney.',
-    },
-    {
-      id: 'sandwich-paneer',
-      name: 'Paneer Sandwich',
-      category: 'Sandwich',
-      diet: 'veg',
-      price: 70,
-      extraCheese: 10,
-      desc: 'Grilled bread layered with masala paneer, capsicum & spiced mayo.',
-    },
-    {
-      id: 'sandwich-chicken',
-      name: 'Chicken Sandwich',
-      category: 'Sandwich',
-      diet: 'nonveg',
-      price: 80,
-      extraCheese: 10,
-      desc: 'Hearty toasted sandwich stuffed with shredded herb-spiced chicken.',
-    },
-
-    // Pasta & Bread
-    {
-      id: 'puff-paneer-mushroom',
-      name: 'Paneer / Mushroom Puff',
-      category: 'Pasta & Bread',
-      diet: 'veg',
-      price: 40,
-      desc: 'Flaky warm baked pastry stuffed with spiced paneer or mushroom filling.',
-    },
-    {
-      id: 'puff-chicken',
-      name: 'Chicken Puff',
-      category: 'Pasta & Bread',
-      diet: 'nonveg',
-      price: 50,
-      desc: 'Golden crisp puff pastry filled with peppered savoury chicken.',
-    },
-    {
-      id: 'hotdog-paneer',
-      name: 'Paneer Hot Dog',
-      category: 'Pasta & Bread',
-      diet: 'veg',
-      price: 60,
-      desc: 'Soft baked roll loaded with grilled paneer, onion & zesty sauces.',
-    },
-    {
-      id: 'hotdog-chicken',
-      name: 'Chicken Hot Dog',
-      category: 'Pasta & Bread',
-      diet: 'nonveg',
-      price: 70,
-      desc: 'Warm glazed bun filled with juicy chicken sausage & signature drizzle.',
-    },
-    {
-      id: 'wrap-paneer',
-      name: 'Paneer Wrap',
-      category: 'Pasta & Bread',
-      diet: 'veg',
-      price: 80,
-      desc: 'Griddled tortilla rolled with tandoori-style paneer, salad & creamy dip.',
-    },
-    {
-      id: 'wrap-chicken',
-      name: 'Chicken Wrap',
-      category: 'Pasta & Bread',
-      diet: 'nonveg',
-      price: 90,
-      desc: 'Toasted wrap packed with juicy seasoned chicken & crunchy veggies.',
-    },
-    {
-      id: 'bread-cheese-garlic',
-      name: 'Cheese Garlic Bread',
-      category: 'Pasta & Bread',
-      diet: 'veg',
-      price: 70,
-      badge: 'Favourite',
-      desc: 'Warm garlicky buttered bread finished with melted oregano mozzarella.',
-    },
-    {
-      id: 'bread-stuffed-garlic',
-      name: 'Stuffed Garlic Bread',
-      category: 'Pasta & Bread',
-      diet: 'veg',
-      price: 90,
-      desc: 'Golden baked garlic bread stuffed with sweet corn, veggies & gooey cheese.',
-    },
-    {
-      id: 'bread-toast',
-      name: 'Bread Toast',
-      category: 'Pasta & Bread',
-      diet: 'veg',
-      price: 40,
-      desc: 'Crisp cafe-style buttered toast — light companion for hot coffee.',
-    },
-    {
-      id: 'bread-zingy-parcel',
-      name: 'Zingy Parcel',
-      category: 'Pasta & Bread',
-      diet: 'veg',
-      price: 100,
-      badge: 'Must Try',
-      desc: 'Baked spiced bread parcel bursting with tangy harissa-style sauce & paneer.',
-    },
-    {
-      id: 'pasta-white-red',
-      name: 'Pasta',
-      category: 'Pasta & Bread',
-      diet: 'veg',
-      desc: 'Creamy Alfredo white sauce or tangy herb-tomato red sauce with veggies.',
-      sizes: [
-        { label: 'White Sauce', price: 100 },
-        { label: 'Red Sauce', price: 100 },
-      ],
-    },
-
-    // Desserts
-    {
-      id: 'dessert-chocolava',
-      name: 'Choco Lava',
-      category: 'Dessert',
-      diet: 'veg',
-      price: 80,
-      badge: 'Bestseller',
-      desc: 'Warm chocolate cake with a rich, molten dark chocolate centre.',
-    },
-    {
-      id: 'dessert-brownie',
-      name: 'Choco Brownie',
-      category: 'Dessert',
-      diet: 'veg',
-      price: 50,
-      desc: 'Dense, fudgy baked cocoa brownie with a delicate crackled top.',
-    },
-    {
-      id: 'dessert-fruit-custard',
-      name: 'Fruit Custard',
-      category: 'Dessert',
-      diet: 'veg',
-      price: 40,
-      desc: 'Chilled velvety vanilla custard folded with fresh seasonal fruits.',
-    },
-
-    // Coffee
-    {
-      id: 'coffee-filter',
-      name: 'Filter Coffee',
-      category: 'Coffee',
-      diet: 'veg',
-      price: 15,
-      desc: 'Strong, aromatic traditional hot filter brew — classic daily pick-me-up.',
-    },
-    {
-      id: 'coffee-latte-hot',
-      name: 'Latte Coffee (Hot)',
-      category: 'Coffee',
-      diet: 'veg',
-      price: 30,
-      desc: 'Smooth espresso gently balanced with steamed frothy milk.',
-    },
-    {
-      id: 'coffee-cappuccino-hot',
-      name: 'Cappuccino (Hot)',
-      category: 'Coffee',
-      diet: 'veg',
-      price: 30,
-      desc: 'Rich roasted espresso crowned with thick, velvety milk foam.',
-    },
-    {
-      id: 'coffee-cappuccino-cold',
-      name: 'Cappuccino (Cold)',
-      category: 'Coffee',
-      diet: 'veg',
-      price: 50,
-      badge: 'Popular',
-      desc: 'Chilled frothy espresso blended icy smooth with cocoa dusting.',
-    },
-
-    // Drinks (Mocktails & Shakes)
-    {
-      id: 'drink-virgin-mocktail',
-      name: 'Virgin Mocktail',
-      category: 'Drinks',
-      diet: 'veg',
-      price: 50,
-      desc: 'Sparkling mint, lime & chilled citrus refresher.',
-    },
-    {
-      id: 'drink-blue-lagoon',
-      name: 'Blue Lagoon Mocktail',
-      category: 'Drinks',
-      diet: 'veg',
-      price: 50,
-      badge: 'Refreshing',
-      desc: 'Zesty electric-blue curacao citrus cooler over crushed ice.',
-    },
-    {
-      id: 'drink-green-apple',
-      name: 'Green Apple Mocktail',
-      category: 'Drinks',
-      diet: 'veg',
-      price: 50,
-      desc: 'Crisp tart green apple fizz finished with mint leaves.',
-    },
-    {
-      id: 'drink-watermelon',
-      name: 'Watermelon Mocktail',
-      category: 'Drinks',
-      diet: 'veg',
-      price: 50,
-      desc: 'Sweet, cooling watermelon refresher with a splash of lime.',
-    },
-    {
-      id: 'drink-oreo-shake',
-      name: 'Oreo Shake',
-      category: 'Drinks',
-      diet: 'veg',
-      price: 70,
-      badge: 'Favourite',
-      desc: 'Thick creamy milkshake blended with crushed Oreo cookies.',
-    },
-    {
-      id: 'drink-cold-coffee-shake',
-      name: 'Cold Coffee Shake',
-      category: 'Drinks',
-      diet: 'veg',
-      price: 70,
-      desc: 'Indulgent chilled coffee shake blended thick with rich cream.',
-    },
-    {
-      id: 'drink-chocolate-shake',
-      name: 'Chocolate Shake',
-      category: 'Drinks',
-      diet: 'veg',
-      price: 70,
-      desc: 'Velvety dark cocoa shake topped with luscious chocolate swirl.',
-    },
-    {
-      id: 'drink-strawberry-shake',
-      name: 'Strawberry Shake',
-      category: 'Drinks',
-      diet: 'veg',
-      price: 70,
-      desc: 'Sweet, creamy strawberry milkshake blended chilled to order.',
-    },
-    {
-      id: 'drink-black-currant-shake',
-      name: 'Black Currant Shake',
-      category: 'Drinks',
-      diet: 'veg',
-      price: 70,
-      desc: 'Rich berry-forward thick shake with luscious black currant notes.',
-    },
-
-    // Fresh Juice
-    { id: 'juice-apple', name: 'Apple Juice', category: 'Fresh Juice', diet: 'veg', price: 40, desc: 'Freshly pressed crisp apple juice served chilled.' },
-    { id: 'juice-grape', name: 'Grape Juice', category: 'Fresh Juice', diet: 'veg', price: 40, desc: 'Naturally sweet dark grape refresher.' },
-    { id: 'juice-mosambi', name: 'Mosambi Juice', category: 'Fresh Juice', diet: 'veg', price: 40, desc: 'Pure sweet lime juice bursting with fresh citrus.' },
-    { id: 'juice-mango', name: 'Mango Juice', category: 'Fresh Juice', diet: 'veg', price: 40, desc: 'Smooth, sunny mango pulp juice served cool.' },
-    { id: 'juice-anar', name: 'Anar (Pomegranate) Juice', category: 'Fresh Juice', diet: 'veg', price: 50, desc: 'Freshly extracted ruby pomegranate juice.' },
-    { id: 'juice-banana', name: 'Banana Shake / Juice', category: 'Fresh Juice', diet: 'veg', price: 50, desc: 'Wholesome, naturally energizing chilled banana blend.' },
-
-    // Ice-Cream
-    { id: 'ice-vanilla', name: 'Vanilla Ice-Cream', category: 'Ice-Cream', diet: 'veg', price: 50, desc: 'Classic creamy vanilla scoop.' },
-    { id: 'ice-strawberry', name: 'Strawberry Ice-Cream', category: 'Ice-Cream', diet: 'veg', price: 50, desc: 'Light, fruity & smooth strawberry scoop.' },
-    { id: 'ice-pineapple', name: 'Pineapple Ice-Cream', category: 'Ice-Cream', diet: 'veg', price: 50, desc: 'Tropical tangy-sweet pineapple cream.' },
-    { id: 'ice-mango', name: 'Mango Ice-Cream', category: 'Ice-Cream', diet: 'veg', price: 60, desc: 'Rich, velvety ripe mango scoop.' },
-    { id: 'ice-butterscotch', name: 'Butterscotch Ice-Cream', category: 'Ice-Cream', diet: 'veg', price: 60, desc: 'Creamy caramel scoop loaded with golden praline crunch.' },
-    { id: 'ice-coffee-walnut', name: 'Coffee Walnut Ice-Cream', category: 'Ice-Cream', diet: 'veg', price: 70, badge: 'Chef Pick', desc: 'Aromatic roasted coffee cream studded with crunchy walnuts.' },
-    { id: 'ice-chocolate', name: 'Chocolate Ice-Cream', category: 'Ice-Cream', diet: 'veg', price: 70, desc: 'Deep, decadent chocolate scoop.' },
-    { id: 'ice-blueberry', name: 'Blueberry Ice-Cream', category: 'Ice-Cream', diet: 'veg', price: 70, desc: 'Swirled berry cream with sweet-tart blueberry ripple.' },
-
-    // Cookies
-    { id: 'cookie-coconut', name: 'Coconut Cookies', category: 'Cookies', diet: 'veg', price: 70, desc: 'Crisp, buttery bakery-baked golden coconut biscuits.' },
-    { id: 'cookie-choco-chips', name: 'Choco Chips Cookies', category: 'Cookies', diet: 'veg', price: 90, badge: 'Bestseller', desc: 'Crunchy cafe cookies studded generously with chocolate chips.' },
-    { id: 'cookie-ragi-jaggery', name: 'Ragi Jaggery Cookies', category: 'Cookies', diet: 'veg', price: 110, badge: 'Healthy Bake', desc: 'Wholesome millet cookies naturally sweetened with rich jaggery.' },
-
-    // Combos
-    {
-      id: 'combo-veg',
-      name: 'Veg Feast Combo',
-      category: 'Combos',
-      diet: 'veg',
-      price: 499,
-      badge: 'Save Big',
-      desc: '1 Large Veg Pizza + 2 Veg Burgers + 2 Chilled Cokes.',
-    },
-    {
-      id: 'combo-nonveg',
-      name: 'Non-Veg Feast Combo',
-      category: 'Combos',
-      diet: 'nonveg',
-      price: 749,
-      badge: 'Crowd Favourite',
-      desc: '1 Large Chicken Pizza + 2 Chicken Burgers + 2 Chilled Cokes.',
-    },
-  ];
-
-  // App State
-  let activeCategory = 'All';
+  // UI state
+  let activeCategory = 'all';
   let activeDiet = 'all';
   let searchQuery = '';
-  let fulfillmentMode = 'Dine-In';
+  let fulfillmentMode = 'pickup';
+  let selectedPaymentMethod = 'cash_on_pickup';
+  let selectedFreeTreat = 'Cold Cappuccino';
+  let checkoutRequestId = null;
+  let isSubmittingOrder = false;
+  let lastTrackingUrl = '';
   let toastTimer = null;
 
-  // Per-card UI selections (selected size index & extra cheese checkbox)
+  // Per-card UI selections (keyed by product UUID)
   const cardSelections = new Map();
 
-  // Cart items array: [{ key, id, name, variant, unitPrice, qty }]
+  // Bag entries store ONLY IDs & quantities (prices are always resolved from DB catalog / server!)
+  // [{ key, product_id, variant_id, extra_cheese, qty }]
   let bag = loadBag();
+
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (ch) => {
+      switch (ch) {
+        case '&': return '&amp;';
+        case '<': return '&lt;';
+        case '>': return '&gt;';
+        case '"': return '&quot;';
+        case "'": return '&#39;';
+        default: return ch;
+      }
+    });
+  }
+
+  function formatINR(amount) {
+    return `₹${Number(amount).toLocaleString('en-IN')}`;
+  }
+
+  function makeUuid() {
+    if (crypto && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID();
+    }
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+      const r = (Math.random() * 16) | 0;
+      const v = c === 'x' ? r : (r & 0x3) | 0x8;
+      return v.toString(16);
+    });
+  }
 
   function loadBag() {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (!saved) return [];
-      const parsed = JSON.parse(saved);
-      return Array.isArray(parsed) ? parsed : [];
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter(
+        (e) =>
+          e &&
+          typeof e.product_id === 'string' &&
+          Number.isInteger(Number(e.qty)) &&
+          Number(e.qty) >= 1
+      ).map((e) => ({
+        key: e.key,
+        product_id: e.product_id,
+        variant_id: e.variant_id || null,
+        extra_cheese: e.extra_cheese === true,
+        qty: Math.min(50, Number(e.qty)),
+      }));
     } catch {
       return [];
     }
@@ -476,85 +108,31 @@
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(bag));
     } catch {
-      // Ignore storage errors in restricted browsing contexts
+      // Ignore storage errors
     }
   }
 
-  function formatINR(amount) {
-    return `₹${Number(amount).toLocaleString('en-IN')}`;
-  }
-
-  function getSelection(item) {
-    if (!cardSelections.has(item.id)) {
-      cardSelections.set(item.id, {
-        sizeIdx: item.category === 'Pizza' ? 1 : 0, // Default pizzas to Medium (M)
-        extraCheese: false,
-      });
+  function loadRecentOrders() {
+    try {
+      const raw = localStorage.getItem(RECENT_ORDERS_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
     }
-    return cardSelections.get(item.id);
   }
 
-  function getItemVariantInfo(item) {
-    const sel = getSelection(item);
-    let label = '';
-    let price = item.price || 0;
-
-    if (item.sizes && item.sizes.length) {
-      const chosen = item.sizes[sel.sizeIdx] || item.sizes[0];
-      label = chosen.label;
-      price = chosen.price;
+  function saveRecentOrder(entry) {
+    try {
+      const list = loadRecentOrders().filter((o) => o.order_number !== entry.order_number);
+      list.unshift(entry);
+      localStorage.setItem(RECENT_ORDERS_KEY, JSON.stringify(list.slice(0, 5)));
+    } catch {
+      // Ignore storage errors
     }
-
-    if (item.extraCheese && sel.extraCheese) {
-      label = label ? `${label} · Extra Cheese` : 'Extra Cheese';
-      price += item.extraCheese;
-    }
-
-    const key = `${item.id}::${label || 'std'}`;
-    return { key, label, price };
   }
 
-  function getItemQty(key) {
-    const found = bag.find((entry) => entry.key === key);
-    return found ? found.qty : 0;
-  }
-
-  function addToBag(item, overrideVariant = null) {
-    const info = overrideVariant || getItemVariantInfo(item);
-    const existing = bag.find((entry) => entry.key === info.key);
-
-    if (existing) {
-      existing.qty += 1;
-    } else {
-      bag.push({
-        key: info.key,
-        id: item.id,
-        name: item.name,
-        variant: info.label,
-        unitPrice: info.price,
-        qty: 1,
-      });
-    }
-
-    saveBag();
-    updateBagUI(true);
-    renderMenu({ popStepperKey: info.key });
-    showToast(`Added ${item.name}${info.label ? ` (${info.label})` : ''}`);
-  }
-
-  function updateQty(key, delta) {
-    const idx = bag.findIndex((entry) => entry.key === key);
-    if (idx === -1) return;
-    bag[idx].qty += delta;
-    if (bag[idx].qty <= 0) {
-      bag.splice(idx, 1);
-    }
-    saveBag();
-    updateBagUI(false);
-    renderMenu();
-  }
-
-  // DOM References
+  // DOM refs
   const siteHeader = document.getElementById('siteHeader');
   const categoryTabs = document.getElementById('categoryTabs');
   const menuGrid = document.getElementById('menuGrid');
@@ -564,9 +142,16 @@
   const dietButtons = document.querySelectorAll('.diet-pill');
 
   const bagDialog = document.getElementById('bagDialog');
+  const bagTitle = document.getElementById('bagTitle');
+  const bagSubtitle = document.getElementById('bagSubtitle');
   const openBagBtn = document.getElementById('openBagBtn');
   const closeBagBtn = document.getElementById('closeBagBtn');
   const bagCountEl = document.getElementById('bagCount');
+
+  const bagStepCart = document.getElementById('bagStepCart');
+  const bagStepCheckout = document.getElementById('bagStepCheckout');
+  const bagStepSuccess = document.getElementById('bagStepSuccess');
+
   const bagItemsEl = document.getElementById('bagItems');
   const bagFooterEl = document.getElementById('bagFooter');
   const bagSubtotalEl = document.getElementById('bagSubtotal');
@@ -574,11 +159,40 @@
   const perkTextEl = document.getElementById('perkText');
   const perkFillEl = document.getElementById('perkFill');
   const freebiePickerEl = document.getElementById('freebiePicker');
+  const freebieOptionsEl = document.getElementById('freebieOptions');
+  const recentOrdersBar = document.getElementById('recentOrdersBar');
+
+  const proceedCheckoutBtn = document.getElementById('proceedCheckoutBtn');
+  const backToCartBtn = document.getElementById('backToCartBtn');
+  const fulfillmentButtons = document.querySelectorAll('.fulfillment-btn');
+  const checkoutName = document.getElementById('checkoutName');
+  const checkoutPhone = document.getElementById('checkoutPhone');
+  const addressFieldWrap = document.getElementById('addressFieldWrap');
+  const checkoutAddress = document.getElementById('checkoutAddress');
   const orderNoteEl = document.getElementById('orderNote');
+  const paymentOptionsEl = document.getElementById('paymentOptions');
+  const checkoutErrorEl = document.getElementById('checkoutError');
+  const checkoutTotalEl = document.getElementById('checkoutTotal');
+  const placeOrderBtn = document.getElementById('placeOrderBtn');
+
+  const successHeading = document.getElementById('successHeading');
+  const successMessage = document.getElementById('successMessage');
+  const successOrderNumber = document.getElementById('successOrderNumber');
+  const successStatus = document.getElementById('successStatus');
+  const successTotal = document.getElementById('successTotal');
+  const successFreebieRow = document.getElementById('successFreebieRow');
+  const successFreebie = document.getElementById('successFreebie');
+  const successUpiBox = document.getElementById('successUpiBox');
+  const successUpiAmount = document.getElementById('successUpiAmount');
+  const successUpiId = document.getElementById('successUpiId');
+  const successUpiName = document.getElementById('successUpiName');
+  const trackOrderLink = document.getElementById('trackOrderLink');
+  const copyTrackingLinkBtn = document.getElementById('copyTrackingLinkBtn');
+  const newOrderBtn = document.getElementById('newOrderBtn');
+
   const sendWhatsappBtn = document.getElementById('sendWhatsappOrder');
   const copyOrderBtn = document.getElementById('copyOrderBtn');
   const clearBagBtn = document.getElementById('clearBagBtn');
-  const fulfillmentButtons = document.querySelectorAll('.fulfillment-btn');
 
   const floatingBar = document.getElementById('floatingBar');
   const floatingOpenBag = document.getElementById('floatingOpenBag');
@@ -592,266 +206,40 @@
   const cakeDateInput = document.getElementById('cakeDate');
   const toastEl = document.getElementById('toast');
 
-  // Toast helper
   function showToast(message) {
     toastEl.textContent = message;
     toastEl.hidden = false;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       toastEl.hidden = true;
-    }, 2200);
+    }, 2400);
   }
 
-  // Render Category Tabs
-  function renderCategoryTabs() {
-    categoryTabs.innerHTML = CATEGORIES.map((cat) => {
-      const isActive = cat.id === activeCategory;
-      return `<button
-        type="button"
-        class="cat-tab${isActive ? ' is-active' : ''}"
-        role="tab"
-        aria-selected="${isActive}"
-        data-cat="${cat.id}"
-      >${cat.label}</button>`;
-    }).join('');
-  }
+  function showBagStep(step) {
+    bagStepCart.hidden = step !== 'cart';
+    bagStepCheckout.hidden = step !== 'checkout';
+    bagStepSuccess.hidden = step !== 'success';
 
-  // Filter Menu
-  function getFilteredItems() {
-    const q = searchQuery.trim().toLowerCase();
-    return MENU_ITEMS.filter((item) => {
-      if (activeCategory !== 'All' && item.category !== activeCategory) return false;
-      if (activeDiet !== 'all' && item.diet !== activeDiet) return false;
-      if (q) {
-        const haystack = `${item.name} ${item.category} ${item.desc || ''}`.toLowerCase();
-        return haystack.includes(q);
-      }
-      return true;
-    });
-  }
-
-  // Render Menu Cards
-  function renderMenu({ animate = false, pulsePriceId = null, popStepperKey = null } = {}) {
-    const filtered = getFilteredItems();
-
-    const totalText =
-      activeCategory === 'All' && activeDiet === 'all' && !searchQuery.trim()
-        ? `Showing all ${filtered.length} menu items`
-        : `Showing ${filtered.length} item${filtered.length === 1 ? '' : 's'}${
-            activeCategory !== 'All' ? ` in ${activeCategory}` : ''
-          }`;
-    menuCountLabel.textContent = totalText;
-
-    if (!filtered.length) {
-      menuGrid.innerHTML = `
-        <div class="menu-empty">
-          <h3>No dishes match your filter</h3>
-          <p>Try clearing your search or switching back to all categories.</p>
-          <button type="button" class="btn btn--outline" id="resetFiltersBtn">Show Full Menu</button>
-        </div>
-      `;
-      const resetBtn = document.getElementById('resetFiltersBtn');
-      if (resetBtn) {
-        resetBtn.addEventListener('click', () => {
-          activeCategory = 'All';
-          activeDiet = 'all';
-          searchQuery = '';
-          menuSearch.value = '';
-          clearSearch.hidden = true;
-          dietButtons.forEach((b) => b.classList.toggle('is-active', b.dataset.diet === 'all'));
-          renderCategoryTabs();
-          renderMenu({ animate: true });
-        });
-      }
-      return;
-    }
-
-    menuGrid.innerHTML = filtered
-      .map((item, idx) => {
-        const sel = getSelection(item);
-        const variantInfo = getItemVariantInfo(item);
-        const qty = getItemQty(variantInfo.key);
-        const fssaiClass = item.diet === 'nonveg' ? 'fssai-mark--nonveg' : 'fssai-mark--veg';
-        const dietLabel = item.diet === 'nonveg' ? 'Non-Vegetarian' : 'Vegetarian';
-        const stagger = Math.min(idx, 10);
-        const enterClass = animate ? ' is-entering' : '';
-        const priceClass = pulsePriceId === item.id ? ' is-updated' : '';
-        const stepperPopClass = popStepperKey === variantInfo.key ? ' is-pop-in' : '';
-
-        const sizeMarkup = item.sizes
-          ? `<div class="menu-options" role="group" aria-label="Choose option for ${item.name}">
-              ${item.sizes
-                .map(
-                  (s, sIdx) => `<button
-                    type="button"
-                    class="variant-btn${sel.sizeIdx === sIdx ? ' is-active' : ''}"
-                    data-size-item="${item.id}"
-                    data-size-idx="${sIdx}"
-                  >${s.label} &middot; ${formatINR(s.price)}</button>`
-                )
-                .join('')}
-            </div>`
-          : '';
-
-        const cheeseMarkup = item.extraCheese
-          ? `<div class="menu-options">
-              <label class="cheese-toggle">
-                <input
-                  type="checkbox"
-                  data-cheese-item="${item.id}"
-                  ${sel.extraCheese ? 'checked' : ''}
-                />
-                <span>+ Extra Cheese (${formatINR(item.extraCheese)})</span>
-              </label>
-            </div>`
-          : '';
-
-        const actionMarkup =
-          qty > 0
-            ? `<div class="qty-stepper${stepperPopClass}" aria-label="Quantity for ${item.name}">
-                <button type="button" data-dec-key="${variantInfo.key}" aria-label="Decrease quantity">&minus;</button>
-                <span>${qty}</span>
-                <button type="button" data-inc-key="${variantInfo.key}" aria-label="Increase quantity">+</button>
-              </div>`
-            : `<button type="button" class="add-btn" data-add-item="${item.id}">+ Add</button>`;
-
-        return `<article class="menu-card${enterClass}" style="--stagger: ${stagger}" data-item-id="${item.id}">
-          <div>
-            <div class="menu-card__top">
-              <div class="menu-card__title-wrap">
-                <div class="menu-card__meta-line">
-                  <span class="fssai-mark ${fssaiClass}" title="${dietLabel}" aria-label="${dietLabel}"></span>
-                  <span>${item.category}</span>
-                </div>
-                <h3 class="menu-card__name">${item.name}</h3>
-              </div>
-              ${item.badge ? `<span class="menu-card__badge">${item.badge}</span>` : ''}
-            </div>
-            ${item.desc ? `<p class="menu-card__desc">${item.desc}</p>` : ''}
-          </div>
-          <div>
-            ${sizeMarkup}
-            ${cheeseMarkup}
-            <div class="menu-card__foot" style="margin-top: ${sizeMarkup || cheeseMarkup ? '12px' : '0'};">
-              <span class="menu-price${priceClass}">${formatINR(variantInfo.price)}</span>
-              ${actionMarkup}
-            </div>
-          </div>
-        </article>`;
-      })
-      .join('');
-  }
-
-  // Update Order Bag UI
-  function updateBagUI(popBadge) {
-    const totalCount = bag.reduce((sum, item) => sum + item.qty, 0);
-    const subtotal = bag.reduce((sum, item) => sum + item.unitPrice * item.qty, 0);
-
-    bagCountEl.textContent = String(totalCount);
-    if (popBadge) {
-      bagCountEl.classList.remove('is-pop');
-      void bagCountEl.offsetWidth;
-      bagCountEl.classList.add('is-pop');
-    }
-
-    // Mobile floating bar
-    if (totalCount > 0) {
-      floatingBar.hidden = false;
-      floatingCount.textContent = `${totalCount} item${totalCount === 1 ? '' : 's'}`;
-      floatingTotal.textContent = formatINR(subtotal);
+    if (step === 'cart') {
+      bagTitle.textContent = 'Your Order';
+      bagSubtitle.textContent = 'Order online & track live · No account needed';
+    } else if (step === 'checkout') {
+      bagTitle.textContent = 'Checkout';
+      bagSubtitle.textContent = 'No login required · Verified pricing';
+      checkoutErrorEl.hidden = true;
+      renderPaymentOptions();
+      updateCheckoutVisibility();
     } else {
-      floatingBar.hidden = true;
+      bagTitle.textContent = 'Order Confirmed';
+      bagSubtitle.textContent = 'Track status live anytime';
     }
-
-    // Free treat progress bar (₹999 threshold from menu card)
-    const remaining = Math.max(0, FREE_TREAT_THRESHOLD - subtotal);
-    const progressPct = Math.min(100, (subtotal / FREE_TREAT_THRESHOLD) * 100);
-    perkFillEl.style.width = `${progressPct}%`;
-
-    if (subtotal >= FREE_TREAT_THRESHOLD && totalCount > 0) {
-      perkProgressEl.classList.add('is-unlocked');
-      perkTextEl.innerHTML = `<strong>Unlocked!</strong> You earned a FREE Cold Cappuccino or Choco Lava.`;
-      freebiePickerEl.hidden = false;
-    } else {
-      perkProgressEl.classList.remove('is-unlocked');
-      perkTextEl.innerHTML = `Add <strong>${formatINR(remaining)}</strong> more for a FREE Cold Cappuccino or Choco Lava!`;
-      freebiePickerEl.hidden = true;
-    }
-
-    // Drawer item list
-    if (!bag.length) {
-      bagItemsEl.innerHTML = `
-        <div class="bag-empty">
-          <p class="bag-empty__title">Your bag is empty</p>
-          <p class="bag-empty__text">Add pizzas, burgers, shakes, or a value combo from the menu to get started.</p>
-        </div>
-      `;
-      bagFooterEl.hidden = true;
-      return;
-    }
-
-    bagFooterEl.hidden = false;
-    bagSubtotalEl.textContent = formatINR(subtotal);
-
-    bagItemsEl.innerHTML = bag
-      .map(
-        (entry) => `<div class="bag-item">
-          <div class="bag-item__info">
-            <h3 class="bag-item__name">${entry.name}</h3>
-            <div class="bag-item__meta">${entry.variant ? `${entry.variant} · ` : ''}${formatINR(entry.unitPrice)} each</div>
-          </div>
-          <div class="bag-item__right">
-            <span class="bag-item__price">${formatINR(entry.unitPrice * entry.qty)}</span>
-            <div class="qty-stepper" aria-label="Adjust quantity for ${entry.name}">
-              <button type="button" data-bag-dec="${entry.key}" aria-label="Decrease quantity">&minus;</button>
-              <span>${entry.qty}</span>
-              <button type="button" data-bag-inc="${entry.key}" aria-label="Increase quantity">+</button>
-            </div>
-          </div>
-        </div>`
-      )
-      .join('');
   }
 
-  // Compose WhatsApp order text
-  function buildOrderMessage() {
-    const subtotal = bag.reduce((sum, item) => sum + item.unitPrice * item.qty, 0);
-    const lines = [
-      'Hi Mahaveer Cake & Cafe Hub!',
-      `I would like to place a *${fulfillmentMode}* order:`,
-      '',
-    ];
-
-    bag.forEach((entry, idx) => {
-      const variantTxt = entry.variant ? ` (${entry.variant})` : '';
-      lines.push(
-        `${idx + 1}. ${entry.name}${variantTxt} x ${entry.qty} = ${formatINR(entry.unitPrice * entry.qty)}`
-      );
-    });
-
-    if (subtotal >= FREE_TREAT_THRESHOLD) {
-      const selectedFreebie =
-        document.querySelector('input[name="freebie"]:checked')?.value || 'Free Cold Cappuccino';
-      lines.push(`*Complimentary Perk (Bill ₹999+):* ${selectedFreebie}`);
-    }
-
-    lines.push('');
-    lines.push(`*Estimated Total:* ${formatINR(subtotal)}`);
-
-    const note = orderNoteEl.value.trim();
-    if (note) {
-      lines.push(`*Note:* ${note}`);
-    }
-
-    lines.push('');
-    lines.push('Please confirm availability and time. Thank you!');
-    return lines.join('\n');
-  }
-
-  // Dialog Open / Close helpers
-  function openBag() {
+  function openBag(step = 'cart') {
+    showBagStep(step);
+    renderRecentOrdersBar();
     if (typeof bagDialog.showModal === 'function') {
-      bagDialog.showModal();
+      if (!bagDialog.open) bagDialog.showModal();
     } else {
       bagDialog.setAttribute('open', '');
     }
@@ -865,7 +253,723 @@
     }
   }
 
-  // Event Delegation: Category Tabs
+  // Hydrate catalog + store settings from Supabase
+  async function loadCatalog() {
+    isMenuLoading = true;
+    menuLoadError = null;
+    renderMenu();
+
+    if (!supabaseClient) {
+      isMenuLoading = false;
+      menuLoadError = 'Ordering configuration is unavailable right now.';
+      renderMenu();
+      return;
+    }
+
+    try {
+      const [catRes, prodRes, varRes, settingsRes] = await Promise.all([
+        supabaseClient.from('categories').select('id, name, slug, sort_order').order('sort_order', { ascending: true }),
+        supabaseClient
+          .from('products')
+          .select('id, category_id, sku, name, description, price, image_url, badge, is_vegetarian, is_available, allow_extra_cheese, extra_cheese_price, sort_order')
+          .eq('is_available', true)
+          .order('sort_order', { ascending: true }),
+        supabaseClient
+          .from('product_variants')
+          .select('id, product_id, label, price, is_default, is_available, sort_order')
+          .eq('is_available', true)
+          .order('sort_order', { ascending: true }),
+        supabaseClient
+          .from('store_settings')
+          .select('upi_enabled, upi_id, upi_payee_name, free_treat_threshold, free_treat_options, is_accepting_orders')
+          .eq('id', 1)
+          .maybeSingle(),
+      ]);
+
+      if (catRes.error || prodRes.error || varRes.error) {
+        throw new Error('Could not load live menu from server.');
+      }
+
+      if (settingsRes.data) {
+        storeSettings = {
+          ...storeSettings,
+          ...settingsRes.data,
+          free_treat_threshold: Number(settingsRes.data.free_treat_threshold ?? 999),
+          free_treat_options: Array.isArray(settingsRes.data.free_treat_options) && settingsRes.data.free_treat_options.length
+            ? settingsRes.data.free_treat_options
+            : ['Cold Cappuccino', 'Choco Lava'],
+        };
+        selectedFreeTreat = storeSettings.free_treat_options[0];
+      }
+
+      const catById = new Map((catRes.data || []).map((c) => [c.id, c]));
+      categories = [{ slug: 'all', name: 'All Items' }, ...(catRes.data || [])];
+
+      const variantsByProd = new Map();
+      (varRes.data || []).forEach((v) => {
+        if (!variantsByProd.has(v.product_id)) variantsByProd.set(v.product_id, []);
+        variantsByProd.get(v.product_id).push({
+          id: v.id,
+          label: v.label,
+          price: Number(v.price),
+          is_default: v.is_default,
+        });
+      });
+
+      menuItems = (prodRes.data || []).map((p) => {
+        const cat = catById.get(p.category_id);
+        return {
+          id: p.id,
+          sku: p.sku,
+          name: p.name,
+          category_slug: cat ? cat.slug : 'other',
+          category_name: cat ? cat.name : 'Menu',
+          desc: p.description || '',
+          price: Number(p.price),
+          badge: p.badge || null,
+          diet: p.is_vegetarian ? 'veg' : 'nonveg',
+          allow_extra_cheese: p.allow_extra_cheese,
+          extra_cheese_price: Number(p.extra_cheese_price || 0),
+          variants: variantsByProd.get(p.id) || [],
+        };
+      });
+
+      // Prune bag entries that are no longer available in live catalog
+      const validIds = new Set(menuItems.map((m) => m.id));
+      bag = bag.filter((entry) => {
+        if (!validIds.has(entry.product_id)) return false;
+        const prod = menuItems.find((m) => m.id === entry.product_id);
+        if (prod.variants.length > 0) {
+          return prod.variants.some((v) => v.id === entry.variant_id);
+        }
+        return true;
+      });
+      saveBag();
+
+      isMenuLoading = false;
+      renderFreebieOptions();
+      renderCategoryTabs();
+      renderMenu({ animate: true });
+      updateBagUI(false);
+    } catch {
+      isMenuLoading = false;
+      menuLoadError = 'Unable to load the live menu right now. Please check your connection and try again.';
+      renderCategoryTabs();
+      renderMenu();
+    }
+  }
+
+  function findProduct(productId) {
+    return menuItems.find((m) => m.id === productId) || null;
+  }
+
+  function getSelection(item) {
+    if (!cardSelections.has(item.id)) {
+      const defIdx = item.variants.findIndex((v) => v.is_default);
+      cardSelections.set(item.id, {
+        variantIdx: defIdx >= 0 ? defIdx : 0,
+        extraCheese: false,
+      });
+    }
+    return cardSelections.get(item.id);
+  }
+
+  function getItemSelectionDetails(item) {
+    const sel = getSelection(item);
+    let variantId = null;
+    let variantLabel = '';
+    let price = item.price;
+
+    if (item.variants.length > 0) {
+      const chosen = item.variants[sel.variantIdx] || item.variants[0];
+      variantId = chosen.id;
+      variantLabel = chosen.label;
+      price = chosen.price;
+    }
+
+    const extraCheese = item.allow_extra_cheese && sel.extraCheese;
+    if (extraCheese) {
+      price += item.extra_cheese_price;
+    }
+
+    const key = `${item.id}::${variantId || 'std'}::${extraCheese ? 'c1' : 'c0'}`;
+    return { key, variantId, variantLabel, extraCheese, price };
+  }
+
+  function resolveBagEntry(entry) {
+    const item = findProduct(entry.product_id);
+    if (!item) return null;
+
+    let variantLabel = '';
+    let unitPrice = item.price;
+    if (item.variants.length > 0) {
+      const v = item.variants.find((x) => x.id === entry.variant_id);
+      if (!v) return null;
+      variantLabel = v.label;
+      unitPrice = v.price;
+    }
+
+    const applyCheese = entry.extra_cheese && item.allow_extra_cheese;
+    if (applyCheese) unitPrice += item.extra_cheese_price;
+
+    return {
+      key: entry.key,
+      product_id: item.id,
+      variant_id: entry.variant_id,
+      name: item.name,
+      variantLabel,
+      extraCheese: applyCheese,
+      unitPrice,
+      qty: entry.qty,
+      lineTotal: unitPrice * entry.qty,
+    };
+  }
+
+  function getResolvedBag() {
+    return bag.map(resolveBagEntry).filter(Boolean);
+  }
+
+  function getItemQty(key) {
+    const found = bag.find((e) => e.key === key);
+    return found ? found.qty : 0;
+  }
+
+  function addToBag(item) {
+    const info = getItemSelectionDetails(item);
+    const existing = bag.find((e) => e.key === info.key);
+
+    if (existing) {
+      existing.qty = Math.min(50, existing.qty + 1);
+    } else {
+      bag.push({
+        key: info.key,
+        product_id: item.id,
+        variant_id: info.variantId,
+        extra_cheese: info.extraCheese,
+        qty: 1,
+      });
+    }
+
+    checkoutRequestId = null; // Cart changed -> fresh idempotency key for next checkout
+    saveBag();
+    updateBagUI(true);
+    renderMenu({ popStepperKey: info.key });
+    showToast(`Added ${item.name}${info.variantLabel ? ` (${info.variantLabel})` : ''}`);
+  }
+
+  function updateQty(key, delta) {
+    const idx = bag.findIndex((e) => e.key === key);
+    if (idx === -1) return;
+    bag[idx].qty += delta;
+    if (bag[idx].qty <= 0) {
+      bag.splice(idx, 1);
+    } else if (bag[idx].qty > 50) {
+      bag[idx].qty = 50;
+    }
+    checkoutRequestId = null;
+    saveBag();
+    updateBagUI(false);
+    renderMenu();
+  }
+
+  function renderCategoryTabs() {
+    categoryTabs.innerHTML = categories
+      .map((cat) => {
+        const isActive = cat.slug === activeCategory;
+        return `<button
+          type="button"
+          class="cat-tab${isActive ? ' is-active' : ''}"
+          role="tab"
+          aria-selected="${isActive}"
+          data-cat="${escapeHtml(cat.slug)}"
+        >${escapeHtml(cat.name)}</button>`;
+      })
+      .join('');
+  }
+
+  function getFilteredItems() {
+    const q = searchQuery.trim().toLowerCase();
+    return menuItems.filter((item) => {
+      if (activeCategory !== 'all' && item.category_slug !== activeCategory) return false;
+      if (activeDiet !== 'all' && item.diet !== activeDiet) return false;
+      if (q) {
+        const hay = `${item.name} ${item.category_name} ${item.desc}`.toLowerCase();
+        return hay.includes(q);
+      }
+      return true;
+    });
+  }
+
+  function renderMenu({ animate = false, pulsePriceId = null, popStepperKey = null } = {}) {
+    if (isMenuLoading) {
+      menuCountLabel.textContent = 'Loading live menu...';
+      menuGrid.innerHTML = Array.from({ length: 6 })
+        .map(() => '<div class="menu-skeleton" aria-hidden="true"></div>')
+        .join('');
+      return;
+    }
+
+    if (menuLoadError) {
+      menuCountLabel.textContent = 'Menu unavailable';
+      menuGrid.innerHTML = `
+        <div class="menu-empty">
+          <h3>Could not load the menu</h3>
+          <p>${escapeHtml(menuLoadError)}</p>
+          <button type="button" class="btn btn--outline" id="retryMenuBtn">Try Again</button>
+        </div>
+      `;
+      const retry = document.getElementById('retryMenuBtn');
+      if (retry) retry.addEventListener('click', loadCatalog);
+      return;
+    }
+
+    const filtered = getFilteredItems();
+    const activeCatObj = categories.find((c) => c.slug === activeCategory);
+    const pausedBanner = !storeSettings.is_accepting_orders
+      ? '<div class="menu-paused-banner" style="grid-column: 1 / -1;">Online ordering is temporarily paused. You can still browse the menu or call +91 77355 66669.</div>'
+      : '';
+
+    menuCountLabel.textContent =
+      activeCategory === 'all' && activeDiet === 'all' && !searchQuery.trim()
+        ? `Showing all ${filtered.length} menu items`
+        : `Showing ${filtered.length} item${filtered.length === 1 ? '' : 's'}${
+            activeCategory !== 'all' && activeCatObj ? ` in ${activeCatObj.name}` : ''
+          }`;
+
+    if (!filtered.length) {
+      menuGrid.innerHTML = `${pausedBanner}
+        <div class="menu-empty">
+          <h3>No dishes match your filter</h3>
+          <p>Try clearing your search or switching back to all categories.</p>
+          <button type="button" class="btn btn--outline" id="resetFiltersBtn">Show Full Menu</button>
+        </div>
+      `;
+      const resetBtn = document.getElementById('resetFiltersBtn');
+      if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+          activeCategory = 'all';
+          activeDiet = 'all';
+          searchQuery = '';
+          menuSearch.value = '';
+          clearSearch.hidden = true;
+          dietButtons.forEach((b) => b.classList.toggle('is-active', b.dataset.diet === 'all'));
+          renderCategoryTabs();
+          renderMenu({ animate: true });
+        });
+      }
+      return;
+    }
+
+    menuGrid.innerHTML =
+      pausedBanner +
+      filtered
+        .map((item, idx) => {
+          const sel = getSelection(item);
+          const info = getItemSelectionDetails(item);
+          const qty = getItemQty(info.key);
+          const fssaiClass = item.diet === 'nonveg' ? 'fssai-mark--nonveg' : 'fssai-mark--veg';
+          const dietLabel = item.diet === 'nonveg' ? 'Non-Vegetarian' : 'Vegetarian';
+          const stagger = Math.min(idx, 10);
+          const enterClass = animate ? ' is-entering' : '';
+          const priceClass = pulsePriceId === item.id ? ' is-updated' : '';
+          const stepperPopClass = popStepperKey === info.key ? ' is-pop-in' : '';
+
+          const sizeMarkup =
+            item.variants.length > 0
+              ? `<div class="menu-options" role="group" aria-label="Choose option for ${escapeHtml(item.name)}">
+                  ${item.variants
+                    .map(
+                      (v, vIdx) => `<button
+                        type="button"
+                        class="variant-btn${sel.variantIdx === vIdx ? ' is-active' : ''}"
+                        data-size-item="${escapeHtml(item.id)}"
+                        data-size-idx="${vIdx}"
+                      >${escapeHtml(v.label)} &middot; ${formatINR(v.price)}</button>`
+                    )
+                    .join('')}
+                </div>`
+              : '';
+
+          const cheeseMarkup = item.allow_extra_cheese
+            ? `<div class="menu-options">
+                <label class="cheese-toggle">
+                  <input
+                    type="checkbox"
+                    data-cheese-item="${escapeHtml(item.id)}"
+                    ${sel.extraCheese ? 'checked' : ''}
+                  />
+                  <span>+ Extra Cheese (${formatINR(item.extra_cheese_price)})</span>
+                </label>
+              </div>`
+            : '';
+
+          const actionMarkup =
+            qty > 0
+              ? `<div class="qty-stepper${stepperPopClass}" aria-label="Quantity for ${escapeHtml(item.name)}">
+                  <button type="button" data-dec-key="${escapeHtml(info.key)}" aria-label="Decrease quantity">&minus;</button>
+                  <span>${qty}</span>
+                  <button type="button" data-inc-key="${escapeHtml(info.key)}" aria-label="Increase quantity">+</button>
+                </div>`
+              : `<button type="button" class="add-btn" data-add-item="${escapeHtml(item.id)}">+ Add</button>`;
+
+          return `<article class="menu-card${enterClass}" style="--stagger: ${stagger}" data-item-id="${escapeHtml(item.id)}">
+            <div>
+              <div class="menu-card__top">
+                <div class="menu-card__title-wrap">
+                  <div class="menu-card__meta-line">
+                    <span class="fssai-mark ${fssaiClass}" title="${dietLabel}" aria-label="${dietLabel}"></span>
+                    <span>${escapeHtml(item.category_name)}</span>
+                  </div>
+                  <h3 class="menu-card__name">${escapeHtml(item.name)}</h3>
+                </div>
+                ${item.badge ? `<span class="menu-card__badge">${escapeHtml(item.badge)}</span>` : ''}
+              </div>
+              ${item.desc ? `<p class="menu-card__desc">${escapeHtml(item.desc)}</p>` : ''}
+            </div>
+            <div>
+              ${sizeMarkup}
+              ${cheeseMarkup}
+              <div class="menu-card__foot" style="margin-top: ${sizeMarkup || cheeseMarkup ? '12px' : '0'};">
+                <span class="menu-price${priceClass}">${formatINR(info.price)}</span>
+                ${actionMarkup}
+              </div>
+            </div>
+          </article>`;
+        })
+        .join('');
+  }
+
+  function renderFreebieOptions() {
+    if (!freebieOptionsEl) return;
+    freebieOptionsEl.innerHTML = storeSettings.free_treat_options
+      .map(
+        (opt, i) => `<label>
+          <input type="radio" name="freebie" value="${escapeHtml(opt)}" ${i === 0 ? 'checked' : ''} />
+          <span>${escapeHtml(opt)}</span>
+        </label>`
+      )
+      .join('');
+    freebieOptionsEl.querySelectorAll('input[name="freebie"]').forEach((input) => {
+      input.addEventListener('change', () => {
+        selectedFreeTreat = input.value;
+      });
+    });
+  }
+
+  function renderPaymentOptions() {
+    const options = [];
+    if (fulfillmentMode === 'pickup') {
+      options.push({
+        value: 'cash_on_pickup',
+        label: 'Cash on Pickup',
+        sub: 'Pay at the counter when collecting your order',
+      });
+    } else {
+      options.push({
+        value: 'cash_on_delivery',
+        label: 'Cash on Delivery',
+        sub: 'Pay cash when your order arrives',
+      });
+    }
+    if (storeSettings.upi_enabled && storeSettings.upi_id) {
+      options.push({
+        value: 'upi',
+        label: 'Direct UPI Payment',
+        sub: `Pay directly to ${storeSettings.upi_payee_name} (cafe confirms payment)`,
+      });
+    }
+
+    if (!options.some((o) => o.value === selectedPaymentMethod)) {
+      selectedPaymentMethod = options[0].value;
+    }
+
+    paymentOptionsEl.innerHTML = options
+      .map(
+        (o) => `<label class="payment-option">
+          <input type="radio" name="payment_method" value="${escapeHtml(o.value)}" ${
+            o.value === selectedPaymentMethod ? 'checked' : ''
+          } />
+          <span>
+            ${escapeHtml(o.label)}
+            <span class="payment-option__sub">${escapeHtml(o.sub)}</span>
+          </span>
+        </label>`
+      )
+      .join('');
+
+    paymentOptionsEl.querySelectorAll('input[name="payment_method"]').forEach((input) => {
+      input.addEventListener('change', () => {
+        selectedPaymentMethod = input.value;
+      });
+    });
+  }
+
+  function updateCheckoutVisibility() {
+    const isDelivery = fulfillmentMode === 'delivery';
+    addressFieldWrap.hidden = !isDelivery;
+    checkoutAddress.required = isDelivery;
+    fulfillmentButtons.forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.mode === fulfillmentMode);
+    });
+  }
+
+  function renderRecentOrdersBar() {
+    const recent = loadRecentOrders();
+    if (!recent.length) {
+      recentOrdersBar.hidden = true;
+      return;
+    }
+    const latest = recent[0];
+    recentOrdersBar.hidden = false;
+    recentOrdersBar.innerHTML = `
+      <span>Recent order: <strong>${escapeHtml(latest.order_number)}</strong></span>
+      <a href="${escapeHtml(latest.tracking_path)}">Track status &rarr;</a>
+    `;
+  }
+
+  function updateBagUI(popBadge) {
+    const resolved = getResolvedBag();
+    const totalCount = resolved.reduce((sum, item) => sum + item.qty, 0);
+    const subtotal = resolved.reduce((sum, item) => sum + item.lineTotal, 0);
+
+    bagCountEl.textContent = String(totalCount);
+    if (popBadge) {
+      bagCountEl.classList.remove('is-pop');
+      void bagCountEl.offsetWidth;
+      bagCountEl.classList.add('is-pop');
+    }
+
+    if (totalCount > 0) {
+      floatingBar.hidden = false;
+      floatingCount.textContent = `${totalCount} item${totalCount === 1 ? '' : 's'}`;
+      floatingTotal.textContent = formatINR(subtotal);
+    } else {
+      floatingBar.hidden = true;
+    }
+
+    const threshold = Number(storeSettings.free_treat_threshold || 999);
+    const remaining = Math.max(0, threshold - subtotal);
+    const pct = Math.min(100, threshold > 0 ? (subtotal / threshold) * 100 : 100);
+    perkFillEl.style.width = `${pct}%`;
+
+    if (subtotal >= threshold && totalCount > 0) {
+      perkProgressEl.classList.add('is-unlocked');
+      perkTextEl.innerHTML = `<strong>Unlocked!</strong> You earned a FREE ${escapeHtml(
+        storeSettings.free_treat_options.join(' or ')
+      )}.`;
+      freebiePickerEl.hidden = false;
+    } else {
+      perkProgressEl.classList.remove('is-unlocked');
+      perkTextEl.innerHTML = `Add <strong>${formatINR(remaining)}</strong> more for a FREE ${escapeHtml(
+        storeSettings.free_treat_options.join(' or ')
+      )}!`;
+      freebiePickerEl.hidden = true;
+    }
+
+    if (!resolved.length) {
+      bagItemsEl.innerHTML = `
+        <div class="bag-empty">
+          <p class="bag-empty__title">Your bag is empty</p>
+          <p class="bag-empty__text">Add pizzas, burgers, shakes, or a value combo from the menu to get started.</p>
+        </div>
+      `;
+      bagFooterEl.hidden = true;
+      checkoutTotalEl.textContent = formatINR(0);
+      return;
+    }
+
+    bagFooterEl.hidden = false;
+    bagSubtotalEl.textContent = formatINR(subtotal);
+    checkoutTotalEl.textContent = formatINR(subtotal);
+
+    bagItemsEl.innerHTML = resolved
+      .map((entry) => {
+        const metaParts = [];
+        if (entry.variantLabel) metaParts.push(entry.variantLabel);
+        if (entry.extraCheese) metaParts.push('Extra Cheese');
+        metaParts.push(`${formatINR(entry.unitPrice)} each`);
+
+        return `<div class="bag-item">
+          <div class="bag-item__info">
+            <h3 class="bag-item__name">${escapeHtml(entry.name)}</h3>
+            <div class="bag-item__meta">${escapeHtml(metaParts.join(' · '))}</div>
+          </div>
+          <div class="bag-item__right">
+            <span class="bag-item__price">${formatINR(entry.lineTotal)}</span>
+            <div class="qty-stepper" aria-label="Adjust quantity for ${escapeHtml(entry.name)}">
+              <button type="button" data-bag-dec="${escapeHtml(entry.key)}" aria-label="Decrease quantity">&minus;</button>
+              <span>${entry.qty}</span>
+              <button type="button" data-bag-inc="${escapeHtml(entry.key)}" aria-label="Increase quantity">+</button>
+            </div>
+          </div>
+        </div>`;
+      })
+      .join('');
+  }
+
+  function buildOrderMessage() {
+    const resolved = getResolvedBag();
+    const subtotal = resolved.reduce((sum, item) => sum + item.lineTotal, 0);
+    const modeLabel = fulfillmentMode === 'delivery' ? 'Home Delivery' : 'Pickup';
+    const lines = [
+      'Hi Mahaveer Cake & Cafe Hub!',
+      `I would like to place a *${modeLabel}* order:`,
+      '',
+    ];
+
+    resolved.forEach((entry, idx) => {
+      const extras = [entry.variantLabel, entry.extraCheese ? 'Extra Cheese' : ''].filter(Boolean).join(', ');
+      lines.push(
+        `${idx + 1}. ${entry.name}${extras ? ` (${extras})` : ''} x ${entry.qty} = ${formatINR(entry.lineTotal)}`
+      );
+    });
+
+    if (subtotal >= storeSettings.free_treat_threshold) {
+      lines.push(`*Complimentary Perk:* Free ${selectedFreeTreat}`);
+    }
+
+    lines.push('');
+    lines.push(`*Estimated Total:* ${formatINR(subtotal)}`);
+    const note = orderNoteEl.value.trim();
+    if (note) lines.push(`*Note:* ${note}`);
+    lines.push('');
+    lines.push('Please confirm availability and time. Thank you!');
+    return lines.join('\n');
+  }
+
+  // Submit real order to Supabase Edge Function `create-order`
+  async function handleCheckoutSubmit(e) {
+    e.preventDefault();
+    if (isSubmittingOrder) return;
+
+    checkoutErrorEl.hidden = true;
+    if (!bagStepCheckout.reportValidity()) return;
+
+    const resolved = getResolvedBag();
+    if (!resolved.length) {
+      checkoutErrorEl.textContent = 'Your bag is empty. Please add an item first.';
+      checkoutErrorEl.hidden = false;
+      return;
+    }
+
+    if (!storeSettings.is_accepting_orders) {
+      checkoutErrorEl.textContent = 'Online ordering is temporarily paused. Please call us directly.';
+      checkoutErrorEl.hidden = false;
+      return;
+    }
+
+    if (!checkoutRequestId) {
+      checkoutRequestId = makeUuid();
+    }
+
+    const subtotal = resolved.reduce((sum, i) => sum + i.lineTotal, 0);
+    const payload = {
+      client_request_id: checkoutRequestId,
+      customer_name: checkoutName.value.trim(),
+      customer_phone: checkoutPhone.value.trim(),
+      fulfillment_type: fulfillmentMode,
+      delivery_address: fulfillmentMode === 'delivery' ? checkoutAddress.value.trim() : null,
+      special_instructions: orderNoteEl.value.trim() || null,
+      payment_method: selectedPaymentMethod,
+      free_treat_selected:
+        subtotal >= storeSettings.free_treat_threshold ? selectedFreeTreat : null,
+      // Send ONLY IDs, variant, extra_cheese, and quantity — NEVER trust browser prices!
+      items: resolved.map((i) => ({
+        product_id: i.product_id,
+        variant_id: i.variant_id,
+        extra_cheese: i.extraCheese,
+        quantity: i.qty,
+      })),
+    };
+
+    isSubmittingOrder = true;
+    placeOrderBtn.disabled = true;
+    placeOrderBtn.textContent = 'Placing Order...';
+
+    try {
+      const response = await fetch(`${SUPABASE_URL}/functions/v1/create-order`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: SUPABASE_KEY,
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(result.error || 'Could not place your order. Please try again.');
+      }
+
+      if (result.duplicate) {
+        successHeading.textContent = 'Order Already Placed';
+        successMessage.textContent = result.message || 'This order was already submitted safely.';
+        successOrderNumber.textContent = result.order_number || '—';
+        successStatus.textContent = (result.order_status || 'pending').replace(/_/g, ' ');
+        successTotal.textContent = formatINR(result.total_amount || 0);
+        successFreebieRow.hidden = true;
+        successUpiBox.hidden = true;
+        trackOrderLink.hidden = true;
+        copyTrackingLinkBtn.hidden = true;
+      } else {
+        const trackingPath = result.tracking_path || `track/?token=${encodeURIComponent(result.tracking_token)}`;
+        lastTrackingUrl = new URL(trackingPath, window.location.href).href;
+
+        saveRecentOrder({
+          order_number: result.order_number,
+          tracking_path: trackingPath,
+          total_amount: result.total_amount,
+          created_at: result.created_at,
+        });
+
+        successHeading.textContent = 'Order Received!';
+        successMessage.textContent = 'Save your tracking link below to follow live updates from the cafe.';
+        successOrderNumber.textContent = result.order_number;
+        successStatus.textContent = (result.order_status || 'pending').replace(/_/g, ' ');
+        successTotal.textContent = formatINR(result.total_amount);
+
+        if (result.free_treat_selected) {
+          successFreebieRow.hidden = false;
+          successFreebie.textContent = `Free ${result.free_treat_selected}`;
+        } else {
+          successFreebieRow.hidden = true;
+        }
+
+        if (result.upi_details && result.upi_details.upi_id) {
+          successUpiBox.hidden = false;
+          successUpiAmount.textContent = formatINR(result.upi_details.amount);
+          successUpiId.textContent = result.upi_details.upi_id;
+          successUpiName.textContent = result.upi_details.payee_name || 'Mahaveer Cake & Cafe Hub';
+        } else {
+          successUpiBox.hidden = true;
+        }
+
+        trackOrderLink.hidden = false;
+        copyTrackingLinkBtn.hidden = false;
+        trackOrderLink.href = trackingPath;
+      }
+
+      // Clear bag & reset checkout attempt ID after confirmed creation
+      bag = [];
+      checkoutRequestId = null;
+      saveBag();
+      orderNoteEl.value = '';
+      updateBagUI(false);
+      renderMenu();
+      renderRecentOrdersBar();
+      showBagStep('success');
+      showToast(`Order ${result.order_number} placed!`);
+    } catch (err) {
+      checkoutErrorEl.textContent = err.message || 'Something went wrong while placing your order.';
+      checkoutErrorEl.hidden = false;
+    } finally {
+      isSubmittingOrder = false;
+      placeOrderBtn.disabled = false;
+      placeOrderBtn.textContent = 'Place Order';
+    }
+  }
+
+  // Event bindings
   categoryTabs.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-cat]');
     if (!btn) return;
@@ -875,28 +979,28 @@
     btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
   });
 
-  // Event Delegation: Jump links from highlight cards
   document.querySelectorAll('[data-jump-cat]').forEach((link) => {
     link.addEventListener('click', () => {
-      activeCategory = link.dataset.jumpCat;
+      const legacyMap = { Pizza: 'pizza', Drinks: 'drinks' };
+      activeCategory = legacyMap[link.dataset.jumpCat] || link.dataset.jumpCat.toLowerCase();
       renderCategoryTabs();
       renderMenu({ animate: true });
     });
   });
 
-  // Event Delegation: Combo cards
   document.querySelectorAll('[data-add-combo]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const comboId = btn.dataset.addCombo;
-      const item = MENU_ITEMS.find((m) => m.id === comboId);
+      const comboSku = btn.dataset.addCombo;
+      const item = menuItems.find((m) => m.sku === comboSku);
       if (item) {
         addToBag(item);
-        openBag();
+        openBag('cart');
+      } else {
+        showToast('Please wait a moment while the menu loads.');
       }
     });
   });
 
-  // Diet Filter Pills
   dietButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
       activeDiet = btn.dataset.diet;
@@ -905,7 +1009,6 @@
     });
   });
 
-  // Live Search
   menuSearch.addEventListener('input', () => {
     searchQuery = menuSearch.value;
     clearSearch.hidden = !searchQuery.length;
@@ -920,21 +1023,19 @@
     renderMenu({ animate: true });
   });
 
-  // Event Delegation: Menu Grid interactions
   menuGrid.addEventListener('click', (e) => {
     const sizeBtn = e.target.closest('[data-size-item]');
     if (sizeBtn) {
-      const item = MENU_ITEMS.find((m) => m.id === sizeBtn.dataset.sizeItem);
+      const item = findProduct(sizeBtn.dataset.sizeItem);
       if (!item) return;
-      const sel = getSelection(item);
-      sel.sizeIdx = Number(sizeBtn.dataset.sizeIdx);
+      getSelection(item).variantIdx = Number(sizeBtn.dataset.sizeIdx);
       renderMenu({ pulsePriceId: item.id });
       return;
     }
 
     const addBtn = e.target.closest('[data-add-item]');
     if (addBtn) {
-      const item = MENU_ITEMS.find((m) => m.id === addBtn.dataset.addItem);
+      const item = findProduct(addBtn.dataset.addItem);
       if (item) addToBag(item);
       return;
     }
@@ -954,18 +1055,15 @@
   menuGrid.addEventListener('change', (e) => {
     const cheeseInput = e.target.closest('[data-cheese-item]');
     if (!cheeseInput) return;
-    const item = MENU_ITEMS.find((m) => m.id === cheeseInput.dataset.cheeseItem);
+    const item = findProduct(cheeseInput.dataset.cheeseItem);
     if (!item) return;
-    const sel = getSelection(item);
-    sel.extraCheese = cheeseInput.checked;
+    getSelection(item).extraCheese = cheeseInput.checked;
     renderMenu({ pulsePriceId: item.id });
   });
 
-  // Drawer interactions
-  openBagBtn.addEventListener('click', openBag);
-  floatingOpenBag.addEventListener('click', openBag);
+  openBagBtn.addEventListener('click', () => openBag('cart'));
+  floatingOpenBag.addEventListener('click', () => openBag('cart'));
   closeBagBtn.addEventListener('click', closeBag);
-
   bagDialog.addEventListener('click', (e) => {
     if (e.target === bagDialog) closeBag();
   });
@@ -982,21 +1080,46 @@
     }
   });
 
+  proceedCheckoutBtn.addEventListener('click', () => {
+    if (!getResolvedBag().length) return;
+    showBagStep('checkout');
+  });
+
+  backToCartBtn.addEventListener('click', () => showBagStep('cart'));
+
   fulfillmentButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
       fulfillmentMode = btn.dataset.mode;
-      fulfillmentButtons.forEach((b) => b.classList.toggle('is-active', b === btn));
+      renderPaymentOptions();
+      updateCheckoutVisibility();
     });
   });
 
+  bagStepCheckout.addEventListener('submit', handleCheckoutSubmit);
+
+  copyTrackingLinkBtn.addEventListener('click', async () => {
+    if (!lastTrackingUrl) return;
+    try {
+      await navigator.clipboard.writeText(lastTrackingUrl);
+      showToast('Tracking link copied!');
+    } catch {
+      showToast('Copy the URL from the tracking page.');
+    }
+  });
+
+  newOrderBtn.addEventListener('click', () => {
+    closeBag();
+    showBagStep('cart');
+  });
+
   sendWhatsappBtn.addEventListener('click', () => {
-    if (!bag.length) return;
+    if (!getResolvedBag().length) return;
     const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(buildOrderMessage())}`;
     window.open(url, '_blank', 'noopener,noreferrer');
   });
 
   copyOrderBtn.addEventListener('click', async () => {
-    if (!bag.length) return;
+    if (!getResolvedBag().length) return;
     try {
       await navigator.clipboard.writeText(buildOrderMessage());
       showToast('Order summary copied!');
@@ -1007,13 +1130,14 @@
 
   clearBagBtn.addEventListener('click', () => {
     bag = [];
+    checkoutRequestId = null;
     saveBag();
     updateBagUI(false);
     renderMenu();
     showToast('Order bag cleared');
   });
 
-  // Custom Cake Inquiry Form -> WhatsApp
+  // Custom Cake Inquiry Form -> WhatsApp (unchanged working feature)
   function getLocalTodayISO() {
     const now = new Date();
     const year = now.getFullYear();
@@ -1040,6 +1164,7 @@
       cakeDateInput.setCustomValidity('');
     }
     if (!cakeForm.reportValidity()) return;
+
     const occasion = document.getElementById('cakeOccasion').value;
     const flavour = document.getElementById('cakeFlavour').value;
     const weight = document.getElementById('cakeWeight').value;
@@ -1079,14 +1204,14 @@
     if (e.target === mobileNav || e.target.closest('a')) toggleMobileNav(false);
   });
 
-  // Sticky Header elevation on scroll
+  // Sticky Header elevation
   const handleScroll = () => {
     siteHeader.classList.toggle('is-scrolled', window.scrollY > 24);
   };
   window.addEventListener('scroll', handleScroll, { passive: true });
   handleScroll();
 
-  // Map Card Actions (Copy Address + On-demand Live Google Map)
+  // Map Card Actions
   const copyAddressBtn = document.getElementById('copyAddressBtn');
   const loadLiveMapBtn = document.getElementById('loadLiveMapBtn');
   const mapContainer = document.getElementById('mapContainer');
@@ -1114,18 +1239,14 @@
     });
   }
 
-  // Subtle Scroll Reveal Animation (also reveals anything already near/above viewport immediately)
+  // Reveal Animations
   const revealEls = document.querySelectorAll('.reveal');
   const revealInView = () => {
     const vh = window.innerHeight || document.documentElement.clientHeight;
     revealEls.forEach((el) => {
-      const rect = el.getBoundingClientRect();
-      if (rect.top < vh + 80) {
-        el.classList.add('is-visible');
-      }
+      if (el.getBoundingClientRect().top < vh + 80) el.classList.add('is-visible');
     });
   };
-
   if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const observer = new IntersectionObserver(
       (entries) => {
@@ -1145,17 +1266,15 @@
     revealEls.forEach((el) => el.classList.add('is-visible'));
   }
 
-  // Graceful fallback when a local assets/*.jpg file hasn't been added yet
+  // Graceful fallback for local images
   function applyImagePlaceholder(img) {
     if (!img || img.dataset.placeholderApplied === '1') return;
     img.dataset.placeholderApplied = '1';
-
     const src = img.getAttribute('src') || '';
     if (img.classList.contains('hero__img')) {
       img.style.display = 'none';
       return;
     }
-
     const isDark = Boolean(img.closest('.combo-card'));
     const placeholder = document.createElement('div');
     placeholder.className = `img-placeholder${isDark ? ' img-placeholder--dark' : ''}`;
@@ -1168,20 +1287,17 @@
         <path d="m21 15-4.5-4.5L7 19" />
       </svg>
       <span class="img-placeholder__label">Photo coming soon</span>
-      <code class="img-placeholder__path">${src}</code>
+      <code class="img-placeholder__path">${escapeHtml(src)}</code>
     `;
     img.replaceWith(placeholder);
   }
-
   document.querySelectorAll('img').forEach((img) => {
     img.addEventListener('error', () => applyImagePlaceholder(img));
-    if (img.complete && img.naturalWidth === 0) {
-      applyImagePlaceholder(img);
-    }
+    if (img.complete && img.naturalWidth === 0) applyImagePlaceholder(img);
   });
 
-  // Initial Render
-  renderCategoryTabs();
-  renderMenu({ animate: true });
+  // Boot: load live menu & settings from Supabase
+  renderFreebieOptions();
   updateBagUI(false);
+  loadCatalog();
 })();
