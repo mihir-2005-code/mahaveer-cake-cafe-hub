@@ -493,3 +493,237 @@
     text-align: center;
   }
 }
+
+/* ==========================================================================
+   Phase 6: Menu & Settings Management Styles
+   ========================================================================== */
+.settings-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: clamp(18px, 3vw, 24px);
+  margin-bottom: 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+.settings-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.settings-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 500;
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 18px;
+  margin-top: 14px;
+}
+
+.settings-actions {
+  display: flex;
+  align-items: flex-end;
+}
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.88rem;
+  color: var(--ink-primary);
+  cursor: pointer;
+}
+
+.switch-row input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--accent-terracotta);
+  margin: 0;
+}
+
+.inline-cat-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.1fr) 90px auto;
+  gap: 10px;
+  align-items: end;
+  padding: 14px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-cream);
+  border: 1px solid var(--border-subtle);
+}
+
+.inline-cat-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.cat-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-cream);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.cat-chip__btn {
+  border: none;
+  background: transparent;
+  padding: 2px 4px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--accent-terracotta);
+}
+
+.cat-chip__btn--del {
+  color: var(--accent-nonveg);
+}
+
+.menu-admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.admin-select {
+  padding: 10px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-cream);
+  font-size: 0.88rem;
+  min-width: 180px;
+}
+
+.admin-product-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.admin-product-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-cream);
+}
+
+.admin-product-row.is-unavailable {
+  opacity: 0.65;
+}
+
+.admin-product-info {
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.admin-product-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 700;
+  font-size: 0.96rem;
+}
+
+.admin-product-meta {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.admin-product-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+/* Product Modal */
+.product-dialog {
+  width: min(580px, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+}
+
+.product-form {
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+}
+
+.checkbox-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+
+.variants-editor {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-cream);
+  border: 1px solid var(--border-subtle);
+}
+
+.variant-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.variant-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) 100px auto auto auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.variant-row input[type="text"],
+.variant-row input[type="number"] {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  font-size: 0.84rem;
+  width: 100%;
+}
+
+.variant-row label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.76rem;
+  color: var(--ink-secondary);
+}
+
+@media (max-width: 720px) {
+  .settings-grid,
+  .inline-cat-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .variant-row {
+    grid-template-columns: minmax(0, 1fr) 86px auto;
+  }
+}

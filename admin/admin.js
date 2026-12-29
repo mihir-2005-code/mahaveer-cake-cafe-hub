@@ -495,7 +495,471 @@
       adminTabs.forEach((t) => t.classList.toggle('is-active', t === tab));
       ordersPanel.hidden = target !== 'orders';
       menuPanel.hidden = target !== 'menu';
+      if (target === 'menu' && currentSession) {
+        loadMenuManagementData();
+      }
     });
+  });
+
+  // ========================================================================
+  // Phase 6: Menu & Store Settings Management
+  // ========================================================================
+  const menuError = document.getElementById('menuError');
+  const settingsForm = document.getElementById('settingsForm');
+  const setAcceptingOrders = document.getElementById('setAcceptingOrders');
+  const setUpiEnabled = document.getElementById('setUpiEnabled');
+  const setUpiId = document.getElementById('setUpiId');
+  const setUpiName = document.getElementById('setUpiName');
+  const setFreeThreshold = document.getElementById('setFreeThreshold');
+  const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+
+  const toggleCatFormBtn = document.getElementById('toggleCatFormBtn');
+  const categoryForm = document.getElementById('categoryForm');
+  const catEditId = document.getElementById('catEditId');
+  const catName = document.getElementById('catName');
+  const catSlug = document.getElementById('catSlug');
+  const catOrder = document.getElementById('catOrder');
+  const cancelCatBtn = document.getElementById('cancelCatBtn');
+  const adminCategoryList = document.getElementById('adminCategoryList');
+
+  const addProductBtn = document.getElementById('addProductBtn');
+  const adminProductCount = document.getElementById('adminProductCount');
+  const adminProductSearch = document.getElementById('adminProductSearch');
+  const adminProductCategoryFilter = document.getElementById('adminProductCategoryFilter');
+  const adminProductList = document.getElementById('adminProductList');
+
+  const productDialog = document.getElementById('productDialog');
+  const productDialogTitle = document.getElementById('productDialogTitle');
+  const closeProductDialogBtn = document.getElementById('closeProductDialogBtn');
+  const cancelProductBtn = document.getElementById('cancelProductBtn');
+  const productForm = document.getElementById('productForm');
+  const prodId = document.getElementById('prodId');
+  const prodName = document.getElementById('prodName');
+  const prodSku = document.getElementById('prodSku');
+  const prodCategory = document.getElementById('prodCategory');
+  const prodPrice = document.getElementById('prodPrice');
+  const prodDesc = document.getElementById('prodDesc');
+  const prodBadge = document.getElementById('prodBadge');
+  const prodOrder = document.getElementById('prodOrder');
+  const prodVeg = document.getElementById('prodVeg');
+  const prodAvailable = document.getElementById('prodAvailable');
+  const prodCheese = document.getElementById('prodCheese');
+  const prodCheesePriceWrap = document.getElementById('prodCheesePriceWrap');
+  const prodCheesePrice = document.getElementById('prodCheesePrice');
+  const addVariantRowBtn = document.getElementById('addVariantRowBtn');
+  const variantRowsEl = document.getElementById('variantRows');
+  const productFormError = document.getElementById('productFormError');
+  const saveProductBtn = document.getElementById('saveProductBtn');
+
+  let adminCategories = [];
+  let adminProducts = [];
+  let adminVariants = [];
+  let prodSearchText = '';
+  let prodCatFilter = 'all';
+
+  function slugify(str) {
+    return String(str || '')
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  }
+
+  async function loadMenuManagementData() {
+    if (!currentSession) return;
+    menuError.hidden = true;
+    try {
+      const [settingsRes, catRes, prodRes, varRes] = await Promise.all([
+        supabaseClient.from('store_settings').select('*').eq('id', 1).maybeSingle(),
+        supabaseClient.from('categories').select('*').order('sort_order', { ascending: true }),
+        supabaseClient.from('products').select('*').order('sort_order', { ascending: true }),
+        supabaseClient.from('product_variants').select('*').order('sort_order', { ascending: true }),
+      ]);
+
+      if (settingsRes.error) throw settingsRes.error;
+      if (catRes.error) throw catRes.error;
+      if (prodRes.error) throw prodRes.error;
+      if (varRes.error) throw varRes.error;
+
+      if (settingsRes.data) {
+        setAcceptingOrders.checked = settingsRes.data.is_accepting_orders;
+        setUpiEnabled.checked = settingsRes.data.upi_enabled;
+        setUpiId.value = settingsRes.data.upi_id || '';
+        setUpiName.value = settingsRes.data.upi_payee_name || 'Mahaveer Cake & Cafe Hub';
+        setFreeThreshold.value = Number(settingsRes.data.free_treat_threshold ?? 999);
+      }
+
+      adminCategories = catRes.data || [];
+      adminProducts = prodRes.data || [];
+      adminVariants = varRes.data || [];
+
+      renderAdminCategories();
+      renderProductCategorySelects();
+      renderAdminProducts();
+    } catch (err) {
+      menuError.textContent = err.message || 'Could not load menu management data.';
+      menuError.hidden = false;
+    }
+  }
+
+  function renderAdminCategories() {
+    adminCategoryList.innerHTML = adminCategories
+      .map(
+        (c) => `<span class="cat-chip">
+          <span>${escapeHtml(c.name)} <small style="opacity:0.6;">#${c.sort_order}</small></span>
+          <button type="button" class="cat-chip__btn" data-edit-cat="${escapeHtml(c.id)}">Edit</button>
+          <button type="button" class="cat-chip__btn cat-chip__btn--del" data-del-cat="${escapeHtml(c.id)}" data-del-cat-name="${escapeHtml(c.name)}">&times;</button>
+        </span>`
+      )
+      .join('');
+  }
+
+  function renderProductCategorySelects() {
+    const prevFilter = adminProductCategoryFilter.value || 'all';
+    adminProductCategoryFilter.innerHTML =
+      '<option value="all">All Categories</option>' +
+      adminCategories.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('');
+    adminProductCategoryFilter.value = prevFilter;
+
+    prodCategory.innerHTML = adminCategories
+      .map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`)
+      .join('');
+  }
+
+  function renderAdminProducts() {
+    const catById = new Map(adminCategories.map((c) => [c.id, c.name]));
+    const q = prodSearchText.trim().toLowerCase();
+    const filtered = adminProducts.filter((p) => {
+      if (prodCatFilter !== 'all' && p.category_id !== prodCatFilter) return false;
+      if (q && !`${p.name} ${p.sku} ${p.description || ''}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    adminProductCount.textContent = `${filtered.length} of ${adminProducts.length} products`;
+
+    if (!filtered.length) {
+      adminProductList.innerHTML = '<div class="admin-empty">No matching products found.</div>';
+      return;
+    }
+
+    adminProductList.innerHTML = filtered
+      .map((p) => {
+        const vars = adminVariants.filter((v) => v.product_id === p.id);
+        let priceLabel = formatINR(p.price);
+        if (vars.length) {
+          const prices = vars.map((v) => Number(v.price));
+          const min = Math.min(...prices);
+          const max = Math.max(...prices);
+          priceLabel = min === max ? formatINR(min) : `${formatINR(min)} – ${formatINR(max)}`;
+          priceLabel += ` (${vars.length} variants)`;
+        }
+        const fssai = p.is_vegetarian ? 'fssai-mark--veg' : 'fssai-mark--nonveg';
+
+        return `<div class="admin-product-row${p.is_available ? '' : ' is-unavailable'}">
+          <div class="admin-product-info">
+            <div class="admin-product-name">
+              <span class="fssai-mark ${fssai}"></span>
+              <span>${escapeHtml(p.name)}</span>
+              ${!p.is_available ? '<span class="pay-badge pay-badge--pending_verification">Unavailable</span>' : ''}
+            </div>
+            <div class="admin-product-meta">${escapeHtml(catById.get(p.category_id) || '—')} · ${escapeHtml(priceLabel)}${p.allow_extra_cheese ? ` · +Cheese ${formatINR(p.extra_cheese_price)}` : ''}</div>
+          </div>
+          <div class="admin-product-actions">
+            <button type="button" class="act-btn ${p.is_available ? '' : 'act-btn--success'}" data-toggle-prod="${escapeHtml(p.id)}" data-curr-avail="${p.is_available ? '1' : '0'}">${p.is_available ? 'Mark Unavailable' : 'Make Available'}</button>
+            <button type="button" class="act-btn" data-edit-prod="${escapeHtml(p.id)}">Edit</button>
+            <button type="button" class="act-btn act-btn--danger" data-del-prod="${escapeHtml(p.id)}" data-del-prod-name="${escapeHtml(p.name)}">Delete</button>
+          </div>
+        </div>`;
+      })
+      .join('');
+  }
+
+  function addVariantRow(v = {}) {
+    const row = document.createElement('div');
+    row.className = 'variant-row';
+    row.dataset.variantId = v.id || '';
+    row.innerHTML = `
+      <input type="text" class="v-label" placeholder="e.g., S / M / L" value="${escapeHtml(v.label || '')}" required maxlength="60" />
+      <input type="number" class="v-price" placeholder="₹" min="0" step="1" value="${v.price != null ? escapeHtml(v.price) : ''}" required />
+      <label><input type="checkbox" class="v-default" ${v.is_default ? 'checked' : ''} /> Default</label>
+      <label><input type="checkbox" class="v-avail" ${v.is_available !== false ? 'checked' : ''} /> Avail</label>
+      <button type="button" class="cat-chip__btn cat-chip__btn--del v-remove" aria-label="Remove variant">&times;</button>
+    `;
+    row.querySelector('.v-remove').addEventListener('click', () => row.remove());
+    variantRowsEl.appendChild(row);
+  }
+
+  function openProductModal(product = null) {
+    productFormError.hidden = true;
+    variantRowsEl.innerHTML = '';
+
+    if (product) {
+      productDialogTitle.textContent = `Edit ${product.name}`;
+      prodId.value = product.id;
+      prodName.value = product.name;
+      prodSku.value = product.sku;
+      prodCategory.value = product.category_id;
+      prodPrice.value = Number(product.price);
+      prodDesc.value = product.description || '';
+      prodBadge.value = product.badge || '';
+      prodOrder.value = product.sort_order ?? 0;
+      prodVeg.checked = Boolean(product.is_vegetarian);
+      prodAvailable.checked = Boolean(product.is_available);
+      prodCheese.checked = Boolean(product.allow_extra_cheese);
+      prodCheesePrice.value = Number(product.extra_cheese_price || 10);
+      prodCheesePriceWrap.hidden = !product.allow_extra_cheese;
+
+      const vars = adminVariants.filter((v) => v.product_id === product.id);
+      vars.forEach((v) => addVariantRow(v));
+    } else {
+      productDialogTitle.textContent = 'Add Product';
+      prodId.value = '';
+      productForm.reset();
+      prodVeg.checked = true;
+      prodAvailable.checked = true;
+      prodCheese.checked = false;
+      prodCheesePrice.value = 10;
+      prodCheesePriceWrap.hidden = true;
+      prodOrder.value = adminProducts.length + 1;
+    }
+
+    if (typeof productDialog.showModal === 'function') productDialog.showModal();
+    else productDialog.setAttribute('open', '');
+  }
+
+  // Settings submit
+  settingsForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    menuError.hidden = true;
+    if (setUpiEnabled.checked && setUpiId.value.trim().length < 3) {
+      menuError.textContent = 'Please enter a valid UPI ID before enabling Direct UPI Payment.';
+      menuError.hidden = false;
+      return;
+    }
+    saveSettingsBtn.disabled = true;
+    try {
+      const { error } = await supabaseClient
+        .from('store_settings')
+        .update({
+          is_accepting_orders: setAcceptingOrders.checked,
+          upi_enabled: setUpiEnabled.checked,
+          upi_id: setUpiId.value.trim() || null,
+          upi_payee_name: setUpiName.value.trim() || 'Mahaveer Cake & Cafe Hub',
+          free_treat_threshold: Math.max(0, Number(setFreeThreshold.value || 0)),
+        })
+        .eq('id', 1);
+      if (error) throw error;
+      showToast('Store settings saved!');
+    } catch (err) {
+      menuError.textContent = err.message || 'Could not save store settings.';
+      menuError.hidden = false;
+    } finally {
+      saveSettingsBtn.disabled = false;
+    }
+  });
+
+  // Categories handlers
+  toggleCatFormBtn.addEventListener('click', () => {
+    catEditId.value = '';
+    categoryForm.reset();
+    catOrder.value = adminCategories.length + 1;
+    categoryForm.hidden = false;
+    catName.focus();
+  });
+
+  cancelCatBtn.addEventListener('click', () => {
+    categoryForm.hidden = true;
+  });
+
+  catName.addEventListener('input', () => {
+    if (!catEditId.value) catSlug.value = slugify(catName.value);
+  });
+
+  categoryForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    menuError.hidden = true;
+    try {
+      const payload = {
+        name: catName.value.trim(),
+        slug: slugify(catSlug.value),
+        sort_order: Number(catOrder.value || 0),
+      };
+      let res;
+      if (catEditId.value) {
+        res = await supabaseClient.from('categories').update(payload).eq('id', catEditId.value);
+      } else {
+        res = await supabaseClient.from('categories').insert(payload);
+      }
+      if (res.error) throw res.error;
+      categoryForm.hidden = true;
+      showToast('Category saved!');
+      await loadMenuManagementData();
+    } catch (err) {
+      menuError.textContent = err.message || 'Could not save category.';
+      menuError.hidden = false;
+    }
+  });
+
+  adminCategoryList.addEventListener('click', async (e) => {
+    const editBtn = e.target.closest('[data-edit-cat]');
+    if (editBtn) {
+      const c = adminCategories.find((x) => x.id === editBtn.dataset.editCat);
+      if (!c) return;
+      catEditId.value = c.id;
+      catName.value = c.name;
+      catSlug.value = c.slug;
+      catOrder.value = c.sort_order;
+      categoryForm.hidden = false;
+      catName.focus();
+      return;
+    }
+    const delBtn = e.target.closest('[data-del-cat]');
+    if (delBtn) {
+      const ok = window.confirm(`Delete category "${delBtn.dataset.delCatName}"? (Only works if empty.)`);
+      if (!ok) return;
+      const { error } = await supabaseClient.from('categories').delete().eq('id', delBtn.dataset.delCat);
+      if (error) {
+        menuError.textContent = 'Cannot delete category while products still belong to it.';
+        menuError.hidden = false;
+        return;
+      }
+      showToast('Category deleted');
+      await loadMenuManagementData();
+    }
+  });
+
+  // Products handlers
+  addProductBtn.addEventListener('click', () => openProductModal(null));
+  closeProductDialogBtn.addEventListener('click', () => productDialog.close());
+  cancelProductBtn.addEventListener('click', () => productDialog.close());
+  addVariantRowBtn.addEventListener('click', () => addVariantRow());
+  prodCheese.addEventListener('change', () => {
+    prodCheesePriceWrap.hidden = !prodCheese.checked;
+  });
+  prodName.addEventListener('input', () => {
+    if (!prodId.value) prodSku.value = slugify(prodName.value);
+  });
+
+  adminProductSearch.addEventListener('input', () => {
+    prodSearchText = adminProductSearch.value;
+    renderAdminProducts();
+  });
+  adminProductCategoryFilter.addEventListener('change', () => {
+    prodCatFilter = adminProductCategoryFilter.value;
+    renderAdminProducts();
+  });
+
+  adminProductList.addEventListener('click', async (e) => {
+    const toggleBtn = e.target.closest('[data-toggle-prod]');
+    if (toggleBtn) {
+      const nextAvail = toggleBtn.dataset.currAvail !== '1';
+      const { error } = await supabaseClient
+        .from('products')
+        .update({ is_available: nextAvail })
+        .eq('id', toggleBtn.dataset.toggleProd);
+      if (error) {
+        menuError.textContent = error.message;
+        menuError.hidden = false;
+        return;
+      }
+      showToast(nextAvail ? 'Marked available' : 'Marked unavailable');
+      await loadMenuManagementData();
+      return;
+    }
+
+    const editBtn = e.target.closest('[data-edit-prod]');
+    if (editBtn) {
+      const p = adminProducts.find((x) => x.id === editBtn.dataset.editProd);
+      if (p) openProductModal(p);
+      return;
+    }
+
+    const delBtn = e.target.closest('[data-del-prod]');
+    if (delBtn) {
+      const ok = window.confirm(`Delete product "${delBtn.dataset.delProdName}"? Past orders will keep their saved snapshot.`);
+      if (!ok) return;
+      const { error } = await supabaseClient.from('products').delete().eq('id', delBtn.dataset.delProd);
+      if (error) {
+        menuError.textContent = error.message;
+        menuError.hidden = false;
+        return;
+      }
+      showToast('Product deleted');
+      await loadMenuManagementData();
+    }
+  });
+
+  productForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    productFormError.hidden = true;
+    saveProductBtn.disabled = true;
+
+    try {
+      const allowCheese = prodCheese.checked;
+      const basePayload = {
+        category_id: prodCategory.value,
+        sku: slugify(prodSku.value),
+        name: prodName.value.trim(),
+        description: prodDesc.value.trim(),
+        price: Math.max(0, Number(prodPrice.value)),
+        badge: prodBadge.value.trim() || null,
+        is_vegetarian: prodVeg.checked,
+        is_available: prodAvailable.checked,
+        allow_extra_cheese: allowCheese,
+        extra_cheese_price: allowCheese ? Math.max(0, Number(prodCheesePrice.value || 0)) : 0,
+        sort_order: Number(prodOrder.value || 0),
+      };
+
+      let savedId = prodId.value;
+      if (savedId) {
+        const { error } = await supabaseClient.from('products').update(basePayload).eq('id', savedId);
+        if (error) throw error;
+      } else {
+        const { data, error } = await supabaseClient.from('products').insert(basePayload).select('id').single();
+        if (error) throw error;
+        savedId = data.id;
+      }
+
+      // Sync variants (update existing, insert new, delete removed)
+      const domRows = Array.from(variantRowsEl.querySelectorAll('.variant-row'));
+      const keptIds = new Set();
+      const existingForProduct = adminVariants.filter((v) => v.product_id === savedId);
+
+      for (let i = 0; i < domRows.length; i++) {
+        const row = domRows[i];
+        const vId = row.dataset.variantId;
+        const vPayload = {
+          product_id: savedId,
+          label: row.querySelector('.v-label').value.trim(),
+          price: Math.max(0, Number(row.querySelector('.v-price').value)),
+          is_default: row.querySelector('.v-default').checked,
+          is_available: row.querySelector('.v-avail').checked,
+          sort_order: i + 1,
+        };
+        if (vId) {
+          keptIds.add(vId);
+          const { error } = await supabaseClient.from('product_variants').update(vPayload).eq('id', vId);
+          if (error) throw error;
+        } else {
+          const { error } = await supabaseClient.from('product_variants').insert(vPayload);
+          if (error) throw error;
+        }
+      }
+
+      const toDelete = existingForProduct.filter((v) => !keptIds.has(v.id)).map((v) => v.id);
+      if (toDelete.length) {
+        await supabaseClient.from('product_variants').delete().in('id', toDelete);
+      }
+
+      productDialog.close();
+      showToast('Product saved!');
+      await loadMenuManagementData();
+    } catch (err) {
+      productFormError.textContent = err.message || 'Could not save product.';
+      productFormError.hidden = false;
+    } finally {
+      saveProductBtn.disabled = false;
+    }
   });
 
   refreshOrdersBtn.addEventListener('click', loadOrders);

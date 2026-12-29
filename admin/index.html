@@ -191,11 +191,100 @@
           </div>
         </section>
 
-        <!-- MENU & SETTINGS TAB (Wired in Phase 6) -->
+        <!-- MENU & SETTINGS TAB -->
         <section id="menuPanel" hidden>
-          <div class="admin-empty">
-            <h2 class="admin-empty__title">Menu &amp; Settings Management</h2>
-            <p class="admin-empty__text">This panel will be activated in Phase 6 to add/edit products, update prices, toggle availability, manage categories, and configure Direct UPI.</p>
+          <div class="admin-top-bar">
+            <div>
+              <h1 class="admin-heading">Menu &amp; Store Settings</h1>
+              <p class="admin-sub">Changes apply immediately to the live menu. Past orders keep their original price snapshots.</p>
+            </div>
+            <div class="admin-top-actions">
+              <button type="button" class="btn btn--primary btn--admin-sm" id="addProductBtn">+ Add Product</button>
+            </div>
+          </div>
+
+          <div class="checkout-error" id="menuError" role="alert" hidden></div>
+
+          <!-- Store Settings -->
+          <div class="settings-card">
+            <h2 class="settings-title">Store &amp; Payment Settings</h2>
+            <form id="settingsForm" class="settings-grid">
+              <label class="switch-row">
+                <input type="checkbox" id="setAcceptingOrders" />
+                <span><strong>Accepting Online Orders</strong> (shows paused banner when off)</span>
+              </label>
+
+              <label class="switch-row">
+                <input type="checkbox" id="setUpiEnabled" />
+                <span><strong>Enable Direct UPI Payment</strong> at checkout</span>
+              </label>
+
+              <div class="field">
+                <label for="setUpiId">UPI ID (required if UPI enabled)</label>
+                <input type="text" id="setUpiId" maxlength="120" placeholder="e.g., mahaveercafe@upi" />
+              </div>
+
+              <div class="field">
+                <label for="setUpiName">UPI Payee Name</label>
+                <input type="text" id="setUpiName" maxlength="120" placeholder="Mahaveer Cake & Cafe Hub" />
+              </div>
+
+              <div class="field">
+                <label for="setFreeThreshold">Free Treat Threshold (&#8377;)</label>
+                <input type="number" id="setFreeThreshold" min="0" step="1" value="999" />
+              </div>
+
+              <div class="settings-actions">
+                <button type="submit" class="btn btn--primary btn--admin-sm" id="saveSettingsBtn">Save Settings</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Categories Management -->
+          <div class="settings-card">
+            <div class="settings-head">
+              <h2 class="settings-title">Categories</h2>
+              <button type="button" class="btn btn--outline btn--admin-sm" id="toggleCatFormBtn">+ Add Category</button>
+            </div>
+
+            <form id="categoryForm" class="inline-cat-form" hidden>
+              <input type="hidden" id="catEditId" />
+              <div class="field">
+                <label for="catName">Category Name</label>
+                <input type="text" id="catName" required maxlength="80" placeholder="e.g., Momos" />
+              </div>
+              <div class="field">
+                <label for="catSlug">Slug</label>
+                <input type="text" id="catSlug" required pattern="^[a-z0-9]+(?:-[a-z0-9]+)*$" placeholder="e.g., momos" />
+              </div>
+              <div class="field field--narrow">
+                <label for="catOrder">Order</label>
+                <input type="number" id="catOrder" value="12" min="0" step="1" />
+              </div>
+              <div class="inline-cat-actions">
+                <button type="submit" class="btn btn--primary btn--admin-sm" id="saveCatBtn">Save</button>
+                <button type="button" class="btn btn--outline btn--admin-sm" id="cancelCatBtn">Cancel</button>
+              </div>
+            </form>
+
+            <div class="cat-list" id="adminCategoryList"></div>
+          </div>
+
+          <!-- Products Management -->
+          <div class="settings-card">
+            <div class="settings-head">
+              <h2 class="settings-title">Products</h2>
+              <span class="admin-sub" id="adminProductCount">0 products</span>
+            </div>
+
+            <div class="menu-admin-toolbar">
+              <input type="search" id="adminProductSearch" class="admin-search" placeholder="Search products..." />
+              <select id="adminProductCategoryFilter" class="admin-select" aria-label="Filter products by category">
+                <option value="all">All Categories</option>
+              </select>
+            </div>
+
+            <div class="admin-product-list" id="adminProductList"></div>
           </div>
         </section>
       </main>
@@ -213,6 +302,96 @@
         <div class="confirm-actions">
           <button type="button" class="btn btn--outline" id="confirmCancelBtn">Cancel</button>
           <button type="submit" class="btn btn--primary" id="confirmOkBtn">Confirm</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- PRODUCT EDITOR MODAL (<dialog>) -->
+    <dialog class="confirm-dialog product-dialog" id="productDialog" aria-labelledby="productDialogTitle">
+      <form class="confirm-card product-form" id="productForm">
+        <div class="settings-head">
+          <h2 id="productDialogTitle" class="confirm-title">Add Product</h2>
+          <button type="button" class="icon-close" id="closeProductDialogBtn" aria-label="Close">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <input type="hidden" id="prodId" />
+
+        <div class="form-row">
+          <div class="field">
+            <label for="prodName">Product Name *</label>
+            <input type="text" id="prodName" required maxlength="120" placeholder="e.g., Corn Pizza" />
+          </div>
+          <div class="field">
+            <label for="prodSku">SKU (URL slug) *</label>
+            <input type="text" id="prodSku" required pattern="^[a-z0-9]+(?:-[a-z0-9]+)*$" placeholder="e.g., pizza-corn" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="prodCategory">Category *</label>
+            <select id="prodCategory" required></select>
+          </div>
+          <div class="field">
+            <label for="prodPrice">Base Price (&#8377;) *</label>
+            <input type="number" id="prodPrice" required min="0" step="1" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="prodDesc">Description</label>
+          <textarea id="prodDesc" rows="2" maxlength="500" placeholder="Short appetizing description"></textarea>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="prodBadge">Badge (Optional)</label>
+            <input type="text" id="prodBadge" maxlength="40" placeholder="e.g., Bestseller" />
+          </div>
+          <div class="field">
+            <label for="prodOrder">Sort Order</label>
+            <input type="number" id="prodOrder" value="1" min="0" step="1" />
+          </div>
+        </div>
+
+        <div class="checkbox-grid">
+          <label class="switch-row">
+            <input type="checkbox" id="prodVeg" checked />
+            <span>Vegetarian</span>
+          </label>
+          <label class="switch-row">
+            <input type="checkbox" id="prodAvailable" checked />
+            <span>Available</span>
+          </label>
+          <label class="switch-row">
+            <input type="checkbox" id="prodCheese" />
+            <span>Allow Extra Cheese</span>
+          </label>
+        </div>
+
+        <div class="field" id="prodCheesePriceWrap" hidden>
+          <label for="prodCheesePrice">Extra Cheese Price (&#8377;)</label>
+          <input type="number" id="prodCheesePrice" min="0" step="1" value="10" />
+        </div>
+
+        <!-- Variants Editor -->
+        <div class="variants-editor">
+          <div class="settings-head">
+            <span class="checkout-label">Sizes / Variants (Optional, e.g. S / M / L)</span>
+            <button type="button" class="link-btn" id="addVariantRowBtn">+ Add Variant</button>
+          </div>
+          <div id="variantRows" class="variant-rows"></div>
+        </div>
+
+        <div class="checkout-error" id="productFormError" role="alert" hidden></div>
+
+        <div class="confirm-actions">
+          <button type="button" class="btn btn--outline" id="cancelProductBtn">Cancel</button>
+          <button type="submit" class="btn btn--primary" id="saveProductBtn">Save Product</button>
         </div>
       </form>
     </dialog>
