@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Track Your Order — Mahaveer Cake &amp; Cafe Hub</title>
+    <meta name="theme-color" content="#1a100c" />
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../styles.css" />
+    <link rel="stylesheet" href="track.css" />
+  </head>
+  <body>
+    <header class="site-header is-scrolled">
+      <div class="container header-inner">
+        <a href="../" class="brand" aria-label="Back to Mahaveer Cake &amp; Cafe Hub">
+          <span class="brand__mark" aria-hidden="true">
+            <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="18" cy="18" r="16.5" stroke="currentColor" stroke-width="1.25" />
+              <path
+                d="M11 23.5V16.5L18 20.5L25 16.5V23.5"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M13.5 14C13.5 12 15.2 10.5 18 10.5C20.8 10.5 22.5 12 22.5 14"
+                stroke="currentColor"
+                stroke-width="1.35"
+                stroke-linecap="round"
+              />
+              <circle cx="18" cy="9.2" r="1.2" fill="currentColor" />
+            </svg>
+          </span>
+          <span class="brand__text">
+            <span class="brand__name">Mahaveer</span>
+            <span class="brand__sub">Order Tracking</span>
+          </span>
+        </a>
+
+        <div class="header-actions">
+          <a href="../#menu" class="btn btn--outline btn--sm-track">&larr; Menu</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="track-main">
+      <div class="container track-container">
+        <!-- LOADING -->
+        <section class="track-card" id="trackLoading" aria-live="polite">
+          <div class="track-skeleton track-skeleton--title"></div>
+          <div class="track-skeleton track-skeleton--bar"></div>
+          <div class="track-skeleton track-skeleton--block"></div>
+        </section>
+
+        <!-- ERROR / INVALID TOKEN -->
+        <section class="track-card track-error-card" id="trackError" hidden>
+          <span class="eyebrow">Order Tracking</span>
+          <h1 class="track-title" id="trackErrorTitle">Tracking link not found</h1>
+          <p class="track-subtitle" id="trackErrorMessage">
+            Please double-check the tracking link you received after placing your order, or call the
+            cafe for help.
+          </p>
+          <div class="track-actions">
+            <a href="../#menu" class="btn btn--primary">Back to Menu</a>
+            <a href="tel:+917735566669" class="btn btn--outline">Call +91 77355 66669</a>
+          </div>
+        </section>
+
+        <!-- LOADED ORDER -->
+        <div class="track-content" id="trackContent" hidden>
+          <section class="track-card track-hero-card">
+            <div class="track-hero-top">
+              <div>
+                <span class="eyebrow">Live Order Status</span>
+                <h1 class="track-order-num" id="orderNumber">—</h1>
+                <p class="track-meta" id="orderMeta">—</p>
+              </div>
+              <div class="track-status-stack">
+                <span class="status-badge status-badge--pending" id="statusBadge">Pending</span>
+                <span class="live-pill" id="livePill">
+                  <span class="live-dot" aria-hidden="true"></span>
+                  <span id="liveText">Connecting…</span>
+                </span>
+              </div>
+            </div>
+
+            <div class="progress-steps" id="progressSteps" aria-label="Order progress"></div>
+            <p class="track-alert" id="terminalBanner" hidden></p>
+          </section>
+
+          <section class="upi-box track-upi" id="trackUpiBox" hidden>
+            <strong>Direct UPI Payment Pending</strong>
+            <p class="upi-box__text">
+              Please pay <strong id="trackUpiAmount">&#8377;0</strong> to
+              <code id="trackUpiId">—</code> (<span id="trackUpiName">Mahaveer Cake &amp; Cafe Hub</span>)
+              and mention <strong id="trackUpiRef">—</strong> in the payment note.
+            </p>
+          </section>
+
+          <div class="track-grid">
+            <!-- Order Timeline -->
+            <section class="track-card">
+              <h2 class="track-section-title">Order Timeline</h2>
+              <ol class="timeline" id="orderTimeline"></ol>
+            </section>
+
+            <!-- Order Summary -->
+            <section class="track-card">
+              <h2 class="track-section-title">Order Summary</h2>
+              <ul class="track-items" id="orderItems"></ul>
+
+              <div class="track-totals">
+                <div class="track-total-row" id="freebieSummaryRow" hidden>
+                  <span>Complimentary Perk</span>
+                  <strong id="freebieSummaryText">—</strong>
+                </div>
+                <div class="track-total-row">
+                  <span>Payment</span>
+                  <strong id="paymentSummary">—</strong>
+                </div>
+                <div class="track-total-row">
+                  <span>Payment Status</span>
+                  <strong id="paymentStatusText">—</strong>
+                </div>
+                <div class="track-total-row track-total-row--grand">
+                  <span>Total Amount</span>
+                  <strong id="orderTotal">&#8377;0</strong>
+                </div>
+              </div>
+
+              <div class="track-note" id="instructionsBox" hidden>
+                <strong>Special Instructions</strong>
+                <p id="instructionsText"></p>
+              </div>
+            </section>
+          </div>
+
+          <section class="track-card track-footer-bar">
+            <div class="track-actions">
+              <button type="button" class="btn btn--primary" id="copyLinkBtn">Copy Tracking Link</button>
+              <a href="tel:+917735566669" class="btn btn--outline">Call Cafe</a>
+              <button type="button" class="btn btn--outline" id="refreshBtn">Refresh</button>
+            </div>
+            <p class="track-help">
+              Questions about your order? Call <a href="tel:+917735566669">+91 77355 66669</a>.
+            </p>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" defer></script>
+    <script src="../config.js" defer></script>
+    <script src="track.js" defer></script>
+  </body>
+</html>

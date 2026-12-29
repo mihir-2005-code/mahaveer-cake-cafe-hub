@@ -1,0 +1,453 @@
+/* ==========================================================================
+   Mahaveer Cake & Cafe Hub — Customer Order Tracking Page
+   Reuses design tokens from ../styles.css
+   ========================================================================== */
+
+.btn--sm-track {
+  min-height: 38px;
+  padding: 0 16px;
+  font-size: 0.85rem;
+}
+
+.track-main {
+  padding-block: clamp(28px, 5vw, 52px) 64px;
+  min-height: calc(100dvh - var(--header-h));
+}
+
+.track-container {
+  max-width: 960px;
+}
+
+.track-content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.track-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 22px;
+  padding: clamp(20px, 3.5vw, 30px);
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+}
+
+.track-title {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 3.5vw, 2.2rem);
+  font-weight: 500;
+}
+
+.track-subtitle {
+  margin: 0 0 22px;
+  color: var(--ink-secondary);
+  max-width: 52ch;
+}
+
+.track-error-card {
+  text-align: center;
+  padding-block: 48px;
+}
+
+.track-error-card .track-subtitle {
+  margin-inline: auto;
+}
+
+.track-error-card .track-actions {
+  justify-content: center;
+}
+
+.track-hero-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.track-order-num {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.65rem, 4vw, 2.4rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.track-meta {
+  margin: 6px 0 0;
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+}
+
+.track-status-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #b9a799;
+}
+
+.live-pill.is-live {
+  color: var(--accent-forest);
+}
+
+.live-pill.is-live .live-dot {
+  background: var(--accent-forest);
+  box-shadow: 0 0 0 4px rgba(36, 92, 60, 0.16);
+  animation: livePulse 2s ease-in-out infinite;
+}
+
+@keyframes livePulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+/* Progress Stepper */
+.progress-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.step-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  position: relative;
+}
+
+.step-node::before {
+  content: '';
+  position: absolute;
+  top: 13px;
+  left: -50%;
+  width: 100%;
+  height: 3px;
+  background: var(--bg-parchment);
+  z-index: 0;
+}
+
+.step-node:first-child::before {
+  display: none;
+}
+
+.step-node.is-done::before,
+.step-node.is-active::before {
+  background: var(--accent-terracotta);
+}
+
+.step-circle {
+  position: relative;
+  z-index: 1;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--bg-parchment);
+  border: 2px solid var(--border-strong);
+  color: var(--ink-muted);
+  display: grid;
+  place-items: center;
+  font-size: 0.76rem;
+  font-weight: 700;
+  transition: all 0.25s ease;
+}
+
+.step-node.is-done .step-circle {
+  background: var(--accent-terracotta);
+  border-color: var(--accent-terracotta);
+  color: var(--ink-light);
+}
+
+.step-node.is-active .step-circle {
+  background: var(--bg-espresso);
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+  box-shadow: 0 0 0 5px rgba(217, 169, 102, 0.24);
+}
+
+.step-label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  line-height: 1.25;
+}
+
+.step-node.is-done .step-label,
+.step-node.is-active .step-label {
+  color: var(--ink-primary);
+}
+
+.track-alert {
+  margin: 18px 0 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: #fdeceb;
+  border: 1px solid rgba(180, 50, 40, 0.3);
+  color: var(--accent-nonveg);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.track-upi {
+  border-radius: var(--radius-lg);
+  padding: 16px 20px;
+}
+
+.track-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+}
+
+.track-section-title {
+  margin: 0 0 18px;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 500;
+}
+
+/* Timeline */
+.timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.timeline-item {
+  position: relative;
+  padding-left: 24px;
+}
+
+.timeline-item::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 7px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent-terracotta);
+}
+
+.timeline-item::after {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: 19px;
+  bottom: -14px;
+  width: 1.5px;
+  background: var(--border-strong);
+}
+
+.timeline-item:last-child::after {
+  display: none;
+}
+
+.timeline-item__title {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.timeline-item__note {
+  margin: 2px 0 0;
+  font-size: 0.84rem;
+  color: var(--ink-secondary);
+}
+
+.timeline-item__time {
+  margin: 3px 0 0;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+/* Summary Items */
+.track-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.track-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px dashed var(--border-subtle);
+}
+
+.track-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.track-item__name {
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+
+.track-item__meta {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.track-item__price {
+  font-size: 0.94rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.track-totals {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.track-total-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.88rem;
+  color: var(--ink-secondary);
+}
+
+.track-total-row--grand {
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 1rem;
+  color: var(--ink-primary);
+}
+
+.track-total-row--grand strong {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.track-note {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-cream);
+  font-size: 0.85rem;
+}
+
+.track-note p {
+  margin: 4px 0 0;
+  color: var(--ink-secondary);
+}
+
+.track-footer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.track-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.track-help {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--ink-muted);
+}
+
+.track-help a {
+  color: var(--accent-terracotta);
+  font-weight: 600;
+}
+
+/* Loading Skeletons */
+.track-skeleton {
+  border-radius: 12px;
+  background: linear-gradient(90deg, #f3ede4 25%, #ebe2d5 50%, #f3ede4 75%);
+  background-size: 200% 100%;
+  animation: skeletonPulse 1.3s ease infinite;
+  margin-bottom: 14px;
+}
+
+.track-skeleton--title {
+  height: 36px;
+  width: 60%;
+}
+
+.track-skeleton--bar {
+  height: 20px;
+  width: 40%;
+}
+
+.track-skeleton--block {
+  height: 180px;
+  width: 100%;
+  margin-bottom: 0;
+}
+
+@media (max-width: 720px) {
+  .track-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .track-status-stack {
+    align-items: flex-start;
+  }
+
+  .progress-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 16px;
+  }
+
+  .step-node::before {
+    display: none;
+  }
+
+  .step-label {
+    font-size: 0.72rem;
+  }
+
+  .track-actions {
+    width: 100%;
+  }
+
+  .track-actions .btn {
+    flex: 1 1 auto;
+  }
+}
