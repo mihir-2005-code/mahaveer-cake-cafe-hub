@@ -1,0 +1,927 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mahaveer Cake &amp; Cafe Hub — Baunsalundi, Bhanjanagar</title>
+    <meta
+      name="description"
+      content="Mahaveer Cake &amp; Cafe Hub in Baunsalundi, Bhanjanagar, Odisha. Rated 4.9★ across 138 Google reviews. Fresh custom celebration cakes, pizzas, loaded burgers, wraps, mocktails, thick shakes, juices, and coffee."
+    />
+    <meta property="og:title" content="Mahaveer Cake &amp; Cafe Hub — Bhanjanagar" />
+    <meta
+      property="og:description"
+      content="Shop No 55, Baunsalundi, Bhanjanagar, Odisha 761133. 4.9★ on Google. Custom cakes, snacks, juice, ice-cream &amp; cafe combos."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="assets/hero-cafe.jpg" />
+    <meta name="theme-color" content="#1a100c" />
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+    <link rel="apple-touch-icon" href="assets/favicon.svg" />
+
+    <!-- Fonts: Fraunces (warm editorial serif) + Plus Jakarta Sans (clean geometric UI sans) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#menu">Skip to menu</a>
+
+    <!-- Floating Announcement Bar -->
+    <div class="top-ribbon" role="region" aria-label="Special Offer">
+      <div class="container top-ribbon__inner">
+        <p class="top-ribbon__text">
+          <span class="ribbon-dot" aria-hidden="true"></span><strong>House Perk:</strong> Orders above <strong>₹999</strong> get a complimentary <strong>Cold Cappuccino</strong> or <strong>Choco Lava</strong>.
+        </p>
+        <a href="#offers" class="top-ribbon__link">See Combos &rarr;</a>
+      </div>
+    </div>
+
+    <!-- Header -->
+    <header class="site-header" id="siteHeader">
+      <div class="container header-inner">
+        <a href="#top" class="brand" aria-label="Mahaveer Cake &amp; Cafe Hub Home">
+          <span class="brand__mark" aria-hidden="true">
+            <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="18" cy="18" r="16.5" stroke="currentColor" stroke-width="1.25" />
+              <path
+                d="M11 23.5V16.5L18 20.5L25 16.5V23.5"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M13.5 14C13.5 12 15.2 10.5 18 10.5C20.8 10.5 22.5 12 22.5 14"
+                stroke="currentColor"
+                stroke-width="1.35"
+                stroke-linecap="round"
+              />
+              <circle cx="18" cy="9.2" r="1.2" fill="currentColor" />
+            </svg>
+          </span>
+          <span class="brand__text">
+            <span class="brand__name">Mahaveer</span>
+            <span class="brand__sub">Cake &amp; Cafe Hub</span>
+          </span>
+        </a>
+
+        <nav class="main-nav" aria-label="Primary">
+          <a href="#offers" class="nav-link">Offers</a>
+          <a href="#menu" class="nav-link">Menu</a>
+          <a href="#cakes" class="nav-link">Custom Cakes</a>
+          <a href="#reviews" class="nav-link">Reviews</a>
+          <a href="#visit" class="nav-link">Visit</a>
+        </nav>
+
+        <div class="header-actions">
+          <a
+            href="tel:+917735566669"
+            class="header-phone"
+            aria-label="Call Mahaveer Cake &amp; Cafe Hub at +91 77355 66669"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
+            </svg>
+            <span>77355 66669</span>
+          </a>
+
+          <button type="button" class="bag-trigger" id="openBagBtn" aria-label="Open order bag">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+              <path d="M3 6h18" />
+              <path d="M16 10a4 4 0 0 1-8 0" />
+            </svg>
+            <span class="bag-trigger__label">Order</span>
+            <span class="bag-trigger__count" id="bagCount">0</span>
+          </button>
+
+          <button
+            type="button"
+            class="menu-toggle"
+            id="mobileMenuBtn"
+            aria-label="Open navigation menu"
+            aria-expanded="false"
+            aria-controls="mobileNav"
+          >
+            <span></span>
+            <span></span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Mobile Navigation Drawer -->
+    <div class="mobile-nav" id="mobileNav" hidden>
+      <div class="mobile-nav__panel">
+        <div class="mobile-nav__head">
+          <span class="brand__name">Mahaveer</span>
+          <button type="button" class="icon-close" id="closeMobileNav" aria-label="Close navigation menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <nav class="mobile-nav__links" aria-label="Mobile">
+          <a href="#offers">Combos &amp; Offers</a>
+          <a href="#menu">Full Menu</a>
+          <a href="#cakes">Custom Cakes</a>
+          <a href="#reviews">Customer Reviews</a>
+          <a href="#visit">Visit &amp; Directions</a>
+        </nav>
+        <div class="mobile-nav__foot">
+          <p class="mobile-nav__addr">Shop No 55, Baunsalundi,<br />Bhanjanagar, Odisha 761133</p>
+          <a href="tel:+917735566669" class="btn btn--primary btn--full">Call +91 77355 66669</a>
+        </div>
+      </div>
+    </div>
+
+    <main id="top">
+      <!-- HERO SECTION -->
+      <section class="hero" aria-label="Welcome to Mahaveer Cake &amp; Cafe Hub">
+        <div class="hero__media" aria-hidden="true">
+          <img
+            src="assets/hero-cafe.jpg"
+            alt=""
+            class="hero__img"
+            width="1800"
+            height="1200"
+            fetchpriority="high"
+            decoding="async"
+          />
+          <div class="hero__scrim"></div>
+        </div>
+
+        <div class="container hero__content">
+          <div class="hero__copy">
+            <a href="#reviews" class="rating-pill" aria-label="Rated 4.9 out of 5 from 138 Google reviews">
+              <span class="rating-pill__stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+              <span class="rating-pill__score">4.9</span>
+              <span class="rating-pill__divider" aria-hidden="true">&middot;</span>
+              <span class="rating-pill__meta">138 Google Reviews</span>
+            </a>
+
+            <h1 class="hero__title">
+              Handcrafted cakes, <em>warm brews</em> &amp; comfort bites.
+            </h1>
+
+            <p class="hero__subtitle">
+              Serving custom celebration cakes, pizzas, loaded burgers, thick shakes, and fresh
+              juices in Baunsalundi, Bhanjanagar.
+            </p>
+
+            <div class="hero__actions">
+              <a href="#menu" class="btn btn--gold btn--lg">Explore Full Menu</a>
+              <a href="#cakes" class="btn btn--ghost-light btn--lg">Order Custom Cake</a>
+            </div>
+          </div>
+
+          <div class="hero__facts" role="list" aria-label="Cafe highlights">
+            <div class="fact-item" role="listitem">
+              <span class="fact-item__label">Location</span>
+              <span class="fact-item__val">Shop No 55, Baunsalundi</span>
+            </div>
+            <div class="fact-item" role="listitem">
+              <span class="fact-item__label">Hours</span>
+              <span class="fact-item__val">10:00 AM &ndash; 10:00 PM Daily</span>
+            </div>
+            <div class="fact-item" role="listitem">
+              <span class="fact-item__label">Delivery</span>
+              <span class="fact-item__val">WhatsApp &amp; MK Foods App</span>
+            </div>
+            <div class="fact-item" role="listitem">
+              <span class="fact-item__label">House Treat</span>
+              <span class="fact-item__val">Free Drink / Lava &gt; &#8377;999</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISUAL CRAFT TRIO -->
+      <section class="highlights section">
+        <div class="container">
+          <div class="section-head section-head--center reveal">
+            <span class="eyebrow">Crafted Fresh Daily</span>
+            <h2 class="section-title">Everything a cafe outing <em>should</em> feel like</h2>
+            <p class="section-desc">
+              From late-evening pizza cravings and creamy shakes to bespoke birthday cakes delivered
+              on time with care across Bhanjanagar.
+            </p>
+          </div>
+
+          <div class="trio-grid">
+            <article class="story-card reveal">
+              <div class="story-card__media">
+                <img
+                  src="assets/cafe-pizza.jpg"
+                  alt="Freshly baked paneer and mushroom pizza pulled from the oven"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+              <div class="story-card__body">
+                <span class="story-card__tag">Oven-Fresh</span>
+                <h3 class="story-card__title">Pizzas, Burgers &amp; Loaded Breads</h3>
+                <p class="story-card__text">
+                  Hand-tossed Margherita, Paneer, Mushroom &amp; Chicken pizzas, Zingy Parcels, stuffed
+                  garlic bread, wraps, and custom-spiced favourites.
+                </p>
+                <a href="#menu" class="text-link" data-jump-cat="Pizza">Browse Savouries &rarr;</a>
+              </div>
+            </article>
+
+            <article class="story-card reveal">
+              <div class="story-card__media">
+                <img
+                  src="assets/cake-custom.jpg"
+                  alt="Handcrafted chocolate truffle celebration cake adorned with floral icing"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+              <div class="story-card__body">
+                <span class="story-card__tag">House Signature</span>
+                <h3 class="story-card__title">Custom Celebration Cakes</h3>
+                <p class="story-card__text">
+                  Freshly frosted truffle, pineapple, chocolate bowl, and tiered theme cakes made to
+                  order with meticulous presentation and creamy layers.
+                </p>
+                <a href="#cakes" class="text-link">Customize a Cake &rarr;</a>
+              </div>
+            </article>
+
+            <article class="story-card reveal">
+              <div class="story-card__media">
+                <img
+                  src="assets/cafe-coffee.jpg"
+                  alt="Artisanal cappuccino with velvety latte art served fresh at the cafe"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+              <div class="story-card__body">
+                <span class="story-card__tag">Sip &amp; Chill</span>
+                <h3 class="story-card__title">Coffee, Shakes &amp; Fresh Juices</h3>
+                <p class="story-card__text">
+                  Hot filter coffee starting at ₹15, velvety cold cappuccino, thick Oreo &amp;
+                  chocolate shakes, vibrant mocktails, and pure fruit juices.
+                </p>
+                <a href="#menu" class="text-link" data-jump-cat="Drinks">Explore Drinks &rarr;</a>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- COMBO OFFERS & HOUSE PERK -->
+      <section class="offers section" id="offers">
+        <div class="container">
+          <div class="offers-shell reveal">
+            <div class="offers-head">
+              <div>
+                <span class="eyebrow eyebrow--gold">Value Combos</span>
+                <h2 class="section-title section-title--light">
+                  Made for friends, <em>family &amp; weekend</em> nights
+                </h2>
+              </div>
+              <div class="perk-badge">
+                <span class="perk-badge__kicker">Food Bill Above &#8377;999</span>
+                <strong class="perk-badge__title">FREE Cold Cappuccino or Choco Lava</strong>
+                <span class="perk-badge__note">Auto-tracked live inside your order bag</span>
+              </div>
+            </div>
+
+            <div class="combo-grid">
+              <article class="combo-card">
+                <div class="combo-card__media">
+                  <img
+                    src="assets/cafe-pizza.jpg"
+                    alt="Paneer and mushroom veggie pizza combo meal"
+                    loading="eager"
+                    decoding="async"
+                  />
+                  <span class="diet-badge diet-badge--veg combo-card__diet" title="Vegetarian">
+                    <span class="diet-badge__dot"></span> Veg
+                  </span>
+                </div>
+                <div class="combo-card__content">
+                  <div class="combo-card__meta">Combo 01 &middot; Serves 2&ndash;3</div>
+                  <h3 class="combo-card__title">The Veg Feast Combo</h3>
+                  <ul class="combo-list">
+                    <li>1 Large Veg Pizza</li>
+                    <li>2 Veg Burgers</li>
+                    <li>2 Chilled Cokes</li>
+                  </ul>
+                  <div class="combo-card__foot">
+                    <div class="price-stack">
+                      <span class="price-stack__label">Bundle Price</span>
+                      <span class="price-stack__val">&#8377;499</span>
+                    </div>
+                    <button type="button" class="btn btn--gold" data-add-combo="combo-veg">
+                      Add Combo
+                    </button>
+                  </div>
+                </div>
+              </article>
+
+              <article class="combo-card combo-card--featured">
+                <div class="combo-card__media">
+                  <img
+                    src="assets/combo-nonveg.jpg"
+                    alt="Loaded non-veg burger feast combo"
+                    loading="eager"
+                    decoding="async"
+                  />
+                  <span class="diet-badge diet-badge--nonveg combo-card__diet" title="Non-Vegetarian">
+                    <span class="diet-badge__dot"></span> Non-Veg
+                  </span>
+                </div>
+                <div class="combo-card__content">
+                  <div class="combo-card__meta">Combo 02 &middot; Crowd Favourite</div>
+                  <h3 class="combo-card__title">The Non-Veg Feast Combo</h3>
+                  <ul class="combo-list">
+                    <li>1 Large Chicken Pizza</li>
+                    <li>2 Chicken Burgers</li>
+                    <li>2 Chilled Cokes</li>
+                  </ul>
+                  <div class="combo-card__foot">
+                    <div class="price-stack">
+                      <span class="price-stack__label">Bundle Price</span>
+                      <span class="price-stack__val">&#8377;749</span>
+                    </div>
+                    <button type="button" class="btn btn--gold" data-add-combo="combo-nonveg">
+                      Add Combo
+                    </button>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- INTERACTIVE FULL MENU -->
+      <section class="menu-section section" id="menu">
+        <div class="container">
+          <div class="section-head reveal">
+            <div>
+              <span class="eyebrow">Complete Cafe Menu</span>
+              <h2 class="section-title">Freshly prepared, <em>fairly priced</em></h2>
+            </div>
+            <p class="section-desc">
+              Tap sizes or extras directly on any item, build your bag, and send your order
+              straight to WhatsApp in one tap. Prices in INR (&#8377;).
+            </p>
+          </div>
+
+          <!-- Controls Toolbar -->
+          <div class="menu-toolbar" id="menuToolbar">
+            <div class="menu-search-row">
+              <label class="search-box" for="menuSearch">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+                <input
+                  id="menuSearch"
+                  type="search"
+                  placeholder="Search pizza, shake, brownie, cookies, coffee..."
+                  autocomplete="off"
+                />
+                <button type="button" class="search-clear" id="clearSearch" aria-label="Clear search" hidden>
+                  &times;
+                </button>
+              </label>
+
+              <div class="diet-filter" role="group" aria-label="Filter by dietary preference">
+                <button type="button" class="diet-pill is-active" data-diet="all">All</button>
+                <button type="button" class="diet-pill" data-diet="veg">
+                  <span class="dot dot--veg" aria-hidden="true"></span> Veg
+                </button>
+                <button type="button" class="diet-pill" data-diet="nonveg">
+                  <span class="dot dot--nonveg" aria-hidden="true"></span> Non-Veg
+                </button>
+              </div>
+            </div>
+
+            <div class="category-tabs" id="categoryTabs" role="tablist" aria-label="Menu categories">
+              <!-- Populated dynamically by script.js -->
+            </div>
+          </div>
+
+          <!-- Menu Grid Output -->
+          <div class="menu-results-meta">
+            <span id="menuCountLabel">Showing all items</span>
+            <span class="menu-hint">Custom spice levels &amp; Pizza Dosa available on request</span>
+          </div>
+
+          <div class="menu-grid" id="menuGrid" role="region" aria-live="polite" aria-label="Menu items">
+            <!-- Populated dynamically by script.js -->
+          </div>
+        </div>
+      </section>
+
+      <!-- CUSTOM CELEBRATION CAKES STUDIO -->
+      <section class="cakes-section section" id="cakes">
+        <div class="container">
+          <div class="cakes-layout">
+            <div class="cakes-visual reveal">
+              <div class="cakes-mosaic">
+                <figure class="cake-shot cake-shot--tall">
+                  <img
+                    src="assets/cake-truffle.jpg"
+                    alt="Rich layered chocolate truffle cake with fresh cream and cherries"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <figcaption>Signature Truffle &amp; Layer Cakes</figcaption>
+                </figure>
+                <figure class="cake-shot">
+                  <img
+                    src="assets/cake-birthday.jpg"
+                    alt="Custom floral birthday celebration cake with buttercream roses"
+                    style="object-position: center 42%;"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <figcaption>Floral Birthday Cakes</figcaption>
+                </figure>
+                <figure class="cake-shot">
+                  <img
+                    src="assets/cafe-pairing.jpg"
+                    alt="Freshly brewed cafe coffee cup paired with warm bakery vibes"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <figcaption>Hot Brews &amp; Cafe Pairings</figcaption>
+                </figure>
+              </div>
+            </div>
+
+            <div class="cakes-form-card reveal">
+              <span class="eyebrow">Signature Bakery</span>
+              <h2 class="section-title">Design your <em>celebration cake</em></h2>
+              <p class="section-desc">
+                Loved across Bhanjanagar for fresh, creamy layers, neat floral &amp; butterfly
+                finishing, and punctual home delivery. Tell us what you&rsquo;re celebrating and
+                we&rsquo;ll open your custom inquiry right on WhatsApp.
+              </p>
+
+              <form id="cakeForm" class="cake-form">
+                <div class="form-row">
+                  <div class="field">
+                    <label for="cakeOccasion">Occasion</label>
+                    <select id="cakeOccasion" name="occasion">
+                      <option value="Birthday">Birthday</option>
+                      <option value="Anniversary">Anniversary</option>
+                      <option value="Kids Theme Party">Kids Theme Party</option>
+                      <option value="Engagement / Milestone">Engagement / Milestone</option>
+                      <option value="Surprise Gift">Surprise Gift</option>
+                    </select>
+                  </div>
+
+                  <div class="field">
+                    <label for="cakeFlavour">Preferred Flavour</label>
+                    <select id="cakeFlavour" name="flavour">
+                      <option value="Chocolate Truffle">Chocolate Truffle</option>
+                      <option value="Fresh Pineapple">Fresh Pineapple</option>
+                      <option value="Butterscotch">Butterscotch</option>
+                      <option value="Black Forest">Black Forest</option>
+                      <option value="Red Velvet">Red Velvet</option>
+                      <option value="Blueberry / Fruit Cream">Blueberry / Fruit Cream</option>
+                      <option value="Chocolate Bowl Cake">Chocolate Bowl Cake</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="field">
+                    <label for="cakeWeight">Weight</label>
+                    <select id="cakeWeight" name="weight">
+                      <option value="0.5 kg (Small)">0.5 kg (Serves 4&ndash;6)</option>
+                      <option value="1 kg (Classic)" selected>1 kg (Serves 8&ndash;12)</option>
+                      <option value="1.5 kg (Party)">1.5 kg (Serves 14&ndash;18)</option>
+                      <option value="2 kg+ (Tiered)">2 kg+ (Tiered / Event)</option>
+                    </select>
+                  </div>
+
+                  <div class="field">
+                    <label for="cakeDate">Needed By Date</label>
+                    <input type="date" id="cakeDate" name="date" />
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="cakeMessage">Message on Cake</label>
+                  <input
+                    type="text"
+                    id="cakeMessage"
+                    name="message"
+                    maxlength="60"
+                    placeholder="e.g., Happy Birthday Riya!"
+                  />
+                </div>
+
+                <div class="field">
+                  <label for="cakeNotes">Design Notes (Optional)</label>
+                  <textarea
+                    id="cakeNotes"
+                    name="notes"
+                    rows="2"
+                    placeholder="Colors, butterfly theme, floral style, eggless preference..."
+                  ></textarea>
+                </div>
+
+                <button type="submit" class="btn btn--primary btn--lg btn--full">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z" />
+                    <path d="M12.004 2C6.486 2 2 6.486 2 12.004c0 1.766.463 3.49 1.341 5.005L2 22l5.125-1.345a9.953 9.953 0 0 0 4.879 1.269c5.518 0 10.004-4.486 10.004-10.004C22.008 6.486 17.522 2 12.004 2zm0 18.23a8.21 8.21 0 0 1-4.187-1.147l-.3-.178-3.116.817.832-3.038-.195-.311a8.21 8.21 0 0 1-1.26-4.37c0-4.544 3.696-8.24 8.23-8.24 4.544 0 8.24 3.696 8.24 8.24 0 4.534-3.696 8.227-8.244 8.227z" />
+                  </svg>
+                  Send Custom Cake Request on WhatsApp
+                </button>
+                <p class="form-note">
+                  Or call <a href="tel:+917735566669">+91 77355 66669</a> directly for same-day
+                  cake availability.
+                </p>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- GOOGLE REVIEWS -->
+      <section class="reviews-section section" id="reviews">
+        <div class="container">
+          <div class="reviews-header reveal">
+            <div>
+              <span class="eyebrow">Google Reviews</span>
+              <h2 class="section-title">Rated <em>4.9 stars</em> on Google</h2>
+              <p class="section-desc">
+                See verified ratings, photos, and guest feedback directly on Google.
+              </p>
+            </div>
+
+            <div class="rating-scorecard">
+              <div class="rating-scorecard__num">4.9</div>
+              <div class="rating-scorecard__body">
+                <div class="rating-scorecard__stars" aria-label="5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+                <div class="rating-scorecard__meta">Based on <strong>138 Google Reviews</strong></div>
+                <a
+                  href="https://www.google.com/search?q=Mahaveer+Cake+and+Cafe+Hub+Bhanjanagar"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="text-link text-link--sm"
+                >
+                  Read our reviews on Google &nearr;
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISIT & CONTACT -->
+      <section class="visit-section section" id="visit">
+        <div class="container">
+          <div class="visit-grid">
+            <div class="visit-card reveal">
+              <span class="eyebrow">Visit Us</span>
+              <h2 class="section-title">Find us in <em>Baunsalundi, Bhanjanagar</em></h2>
+
+              <dl class="visit-details">
+                <div class="visit-row">
+                  <dt>
+                    <svg class="visit-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                      <circle cx="12" cy="10" r="3" />
+                    </svg>
+                    Address
+                  </dt>
+                  <dd>
+                    Shop No 55, Baunsalundi,<br />
+                    Bhanjanagar, Odisha 761133
+                  </dd>
+                </div>
+                <div class="visit-row">
+                  <dt>
+                    <svg class="visit-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="10" />
+                      <polyline points="12 6 12 12 16 14" />
+                    </svg>
+                    Opening Hours
+                  </dt>
+                  <dd>Open Daily &middot; 10:00 AM &ndash; 10:00 PM</dd>
+                </div>
+                <div class="visit-row">
+                  <dt>
+                    <svg class="visit-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
+                    </svg>
+                    Phone &amp; WhatsApp
+                  </dt>
+                  <dd>
+                    <a href="tel:+917735566669" class="visit-link">+91 77355 66669</a>
+                  </dd>
+                </div>
+                <div class="visit-row">
+                  <dt>
+                    <svg class="visit-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                    </svg>
+                    Instagram
+                  </dt>
+                  <dd>
+                    <a
+                      href="https://www.instagram.com/mahaveercakencafehub/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="visit-link"
+                    >
+                      @mahaveercakencafehub &nearr;
+                    </a>
+                  </dd>
+                </div>
+                <div class="visit-row">
+                  <dt>
+                    <svg class="visit-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+                      <path d="M12 18h.01" />
+                    </svg>
+                    Online Ordering
+                  </dt>
+                  <dd>Direct WhatsApp Order or <strong>MK Foods</strong> App (Google Play)</dd>
+                </div>
+              </dl>
+
+              <div class="visit-actions">
+                <a
+                  href="https://wa.me/917735566669?text=Hi%20Mahaveer%20Cake%20%26%20Cafe%20Hub%2C%20I%27d%20like%20to%20place%20an%20order."
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn btn--primary"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z" />
+                    <path d="M12.004 2C6.486 2 2 6.486 2 12.004c0 1.766.463 3.49 1.341 5.005L2 22l5.125-1.345a9.953 9.953 0 0 0 4.879 1.269c5.518 0 10.004-4.486 10.004-10.004C22.008 6.486 17.522 2 12.004 2zm0 18.23a8.21 8.21 0 0 1-4.187-1.147l-.3-.178-3.116.817.832-3.038-.195-.311a8.21 8.21 0 0 1-1.26-4.37c0-4.544 3.696-8.24 8.23-8.24 4.544 0 8.24 3.696 8.24 8.24 0 4.534-3.696 8.227-8.244 8.227z" />
+                  </svg>
+                  WhatsApp Us
+                </a>
+                <a href="tel:+917735566669" class="btn btn--outline">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
+                  </svg>
+                  Call Cafe
+                </a>
+                <a
+                  href="https://www.google.com/maps/search/?api=1&query=Shop+No+55+Baunsalundi+Bhanjanagar+Odisha+761133"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn btn--outline"
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="3 11 22 2 13 21 11 13 3 11" />
+                  </svg>
+                  Get Directions
+                </a>
+              </div>
+            </div>
+
+            <div class="map-frame" id="mapContainer">
+              <div class="map-poster" id="mapPoster">
+                <svg class="map-grid-svg" viewBox="0 0 600 500" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <rect width="600" height="500" fill="#efe6d8" />
+                  <path d="M0 110H600M0 245H600M0 375H600" stroke="#e2d5c1" stroke-width="14" />
+                  <path d="M120 0V500M295 0V500M465 0V500" stroke="#e2d5c1" stroke-width="12" />
+                  <path d="M-20 340L620 130" stroke="#fffdf9" stroke-width="22" />
+                  <path d="M-20 340L620 130" stroke="#d9a966" stroke-width="2" stroke-dasharray="8 8" opacity="0.7" />
+                  <path d="M180 -10L340 510" stroke="#fffdf9" stroke-width="14" />
+                  <circle cx="300" cy="235" r="88" fill="#b55432" opacity="0.08" />
+                  <circle cx="300" cy="235" r="52" fill="#b55432" opacity="0.12" />
+                  <rect x="64" y="56" width="90" height="36" rx="6" fill="#e6d9c5" />
+                  <rect x="492" y="274" width="76" height="62" rx="6" fill="#e6d9c5" />
+                  <rect x="358" y="392" width="84" height="58" rx="6" fill="#dce5d5" />
+                  <rect x="42" y="394" width="60" height="56" rx="6" fill="#dce5d5" />
+                  <text x="160" y="294" fill="#7d665a" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="600" transform="rotate(-18 160 294)">BAUNSALUNDI &middot; SHOP NO 55</text>
+                  <text x="366" y="426" fill="#5b6f55" font-family="Plus Jakarta Sans, sans-serif" font-size="11" font-weight="600">BHANJANAGAR</text>
+                </svg>
+
+                <div class="map-pin-anchor" aria-hidden="true">
+                  <span class="map-pin-pulse"></span>
+                  <div class="map-pin">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z" />
+                    </svg>
+                  </div>
+                </div>
+
+                <div class="map-overlay-chip">
+                  <div class="map-overlay-chip__info">
+                    <strong>Mahaveer Cake &amp; Cafe Hub</strong>
+                    <span>Shop No 55, Baunsalundi, Bhanjanagar, Odisha 761133</span>
+                  </div>
+                  <div class="map-overlay-chip__actions">
+                    <button type="button" class="map-chip-btn" id="copyAddressBtn">Copy Address</button>
+                    <button type="button" class="map-chip-btn map-chip-btn--gold" id="loadLiveMapBtn">Load Live Map</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <div class="brand brand--light">
+              <span class="brand__mark" aria-hidden="true">
+                <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <circle cx="18" cy="18" r="16.5" stroke="currentColor" stroke-width="1.25" />
+                  <path
+                    d="M11 23.5V16.5L18 20.5L25 16.5V23.5"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                  <path
+                    d="M13.5 14C13.5 12 15.2 10.5 18 10.5C20.8 10.5 22.5 12 22.5 14"
+                    stroke="currentColor"
+                    stroke-width="1.35"
+                    stroke-linecap="round"
+                  />
+                  <circle cx="18" cy="9.2" r="1.2" fill="currentColor" />
+                </svg>
+              </span>
+              <span class="brand__text">
+                <span class="brand__name">Mahaveer</span>
+                <span class="brand__sub">Cake &amp; Cafe Hub</span>
+              </span>
+            </div>
+            <p class="footer-tagline">
+              Snacks, Juice &amp; Ice-Cream &middot; Custom Celebration Cakes.<br />
+              Made fresh daily in Baunsalundi, Bhanjanagar.
+            </p>
+          </div>
+
+          <div>
+            <h3 class="footer-heading">Explore</h3>
+            <ul class="footer-links">
+              <li><a href="#offers">Combo Offers</a></li>
+              <li><a href="#menu">Full Menu</a></li>
+              <li><a href="#cakes">Custom Cakes</a></li>
+              <li><a href="#reviews">4.9&#9733; Google Reviews</a></li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 class="footer-heading">Visit &amp; Order</h3>
+            <ul class="footer-links">
+              <li class="footer-link-row">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                  <circle cx="12" cy="10" r="3" />
+                </svg>
+                <span>Shop No 55, Baunsalundi,<br />Bhanjanagar, Odisha 761133</span>
+              </li>
+              <li class="footer-link-row">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
+                </svg>
+                <a href="tel:+917735566669">+91 77355 66669</a>
+              </li>
+              <li class="footer-link-row">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                  <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                </svg>
+                <a
+                  href="https://www.instagram.com/mahaveercakencafehub/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  @mahaveercakencafehub
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="footer-bottom">
+          <span>&copy; 2026 Mahaveer Cake &amp; Cafe Hub, Bhanjanagar.</span>
+          <span>Also available on <strong>MK Foods</strong> App (Google Play)</span>
+        </div>
+      </div>
+    </footer>
+
+    <!-- MOBILE FLOATING ORDER BAR -->
+    <div class="floating-bar" id="floatingBar" hidden>
+      <button type="button" class="floating-bar__btn" id="floatingOpenBag">
+        <span class="floating-bar__info">
+          <strong id="floatingCount">0 items</strong>
+          <span id="floatingTotal">&#8377;0</span>
+        </span>
+        <span class="floating-bar__cta">View Order &rarr;</span>
+      </button>
+    </div>
+
+    <!-- ORDER BAG DRAWER (Native <dialog>) -->
+    <dialog class="bag-dialog" id="bagDialog" aria-labelledby="bagTitle">
+      <div class="bag-drawer">
+        <div class="bag-drawer__head">
+          <div>
+            <h2 id="bagTitle" class="bag-drawer__title">Your Order</h2>
+            <p class="bag-drawer__sub">Direct WhatsApp checkout &middot; No extra app fees</p>
+          </div>
+          <button type="button" class="icon-close" id="closeBagBtn" aria-label="Close order bag">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Live Free Treat Progress -->
+        <div class="perk-progress" id="perkProgress">
+          <div class="perk-progress__top">
+            <span id="perkText">Add <strong>&#8377;999</strong> more for a FREE Cold Cappuccino or Choco Lava!</span>
+          </div>
+          <div class="perk-progress__track" aria-hidden="true">
+            <div class="perk-progress__fill" id="perkFill" style="width: 0%"></div>
+          </div>
+          <div class="freebie-picker" id="freebiePicker" hidden>
+            <span class="freebie-picker__label">Choose your free treat:</span>
+            <div class="freebie-options">
+              <label>
+                <input type="radio" name="freebie" value="Free Cold Cappuccino" checked />
+                <span>Cold Cappuccino</span>
+              </label>
+              <label>
+                <input type="radio" name="freebie" value="Free Choco Lava" />
+                <span>Choco Lava</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Items List -->
+        <div class="bag-items" id="bagItems">
+          <div class="bag-empty">
+            <p class="bag-empty__title">Your bag is empty</p>
+            <p class="bag-empty__text">Add pizzas, burgers, shakes, or a value combo from the menu to get started.</p>
+          </div>
+        </div>
+
+        <!-- Checkout Footer -->
+        <div class="bag-drawer__foot" id="bagFooter" hidden>
+          <div class="fulfillment-toggle" role="radiogroup" aria-label="Order type">
+            <button type="button" class="fulfillment-btn is-active" data-mode="Dine-In">Dine-In</button>
+            <button type="button" class="fulfillment-btn" data-mode="Takeaway">Takeaway</button>
+            <button type="button" class="fulfillment-btn" data-mode="Delivery">Delivery</button>
+          </div>
+
+          <input
+            type="text"
+            class="bag-note"
+            id="orderNote"
+            placeholder="Note (e.g., extra spicy, less ice, landmark)"
+          />
+
+          <div class="bag-total-row">
+            <span>Estimated Total</span>
+            <strong id="bagSubtotal">&#8377;0</strong>
+          </div>
+
+          <div class="bag-cta-row">
+            <button type="button" class="btn btn--primary btn--full" id="sendWhatsappOrder">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z" />
+                <path d="M12.004 2C6.486 2 2 6.486 2 12.004c0 1.766.463 3.49 1.341 5.005L2 22l5.125-1.345a9.953 9.953 0 0 0 4.879 1.269c5.518 0 10.004-4.486 10.004-10.004C22.008 6.486 17.522 2 12.004 2zm0 18.23a8.21 8.21 0 0 1-4.187-1.147l-.3-.178-3.116.817.832-3.038-.195-.311a8.21 8.21 0 0 1-1.26-4.37c0-4.544 3.696-8.24 8.23-8.24 4.544 0 8.24 3.696 8.24 8.24 0 4.534-3.696 8.227-8.244 8.227z" />
+              </svg>
+              Send Order on WhatsApp
+            </button>
+            <div class="bag-secondary-actions">
+              <button type="button" class="link-btn" id="copyOrderBtn">Copy Summary</button>
+              <button type="button" class="link-btn link-btn--muted" id="clearBagBtn">Clear Bag</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+    <script src="script.js" defer></script>
+  </body>
+</html>
