@@ -556,5 +556,29 @@
 @media (max-width: 480px) {
   #submitFeedbackBtn {
     width: 100%;
+    min-height: 48px;
+  }
+
+  .btn--sm-track {
+    min-height: 44px;
+    padding-inline: 16px;
+  }
+
+  .track-main {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .star-btn {
+    width: 48px;
+    height: 48px;
+    font-size: 1.6rem;
+  }
+
+  #feedbackComment {
+    font-size: 16px;
+  }
+
+  .track-actions .btn {
+    min-height: 46px;
   }
 }

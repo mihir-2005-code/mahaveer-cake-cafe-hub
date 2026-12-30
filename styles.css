@@ -3352,3 +3352,167 @@ button {
   background: #fdeceb;
   color: var(--accent-nonveg);
 }
+
+/* ==========================================================================
+   Mobile UI / UX Polish (Touch Targets, Safe Areas, No Scrollbar Clutter)
+   ========================================================================== */
+button,
+a,
+.variant-btn,
+.cheese-toggle,
+.diet-pill,
+.add-btn {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.icon-close {
+  flex-shrink: 0;
+}
+
+.category-tabs {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+}
+
+.category-tabs::-webkit-scrollbar {
+  display: none;
+  height: 0;
+}
+
+.category-tabs button {
+  scroll-snap-align: start;
+  flex-shrink: 0;
+}
+
+@media (max-width: 820px) {
+  /* Release sticky toolbar on phones so food photography fills the viewport */
+  .menu-toolbar {
+    position: static;
+    padding-block: 12px 10px;
+  }
+
+  .menu-search-row {
+    margin-bottom: 10px;
+    gap: 10px;
+  }
+
+  .search-box {
+    max-width: none;
+    min-height: 46px;
+  }
+
+  .search-box input {
+    min-height: 42px;
+  }
+
+  .floating-bar {
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .floating-bar__btn {
+    min-height: 54px;
+  }
+
+  .site-footer {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .toast {
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .bag-drawer__foot {
+    padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 640px) {
+  /* Prevent iOS Safari zoom-on-focus for all form fields */
+  .search-box input,
+  .orders-restore-row input,
+  .field input,
+  .field select,
+  .field textarea,
+  #orderNote {
+    font-size: 16px;
+  }
+
+  /* Comfortable >=44px touch targets */
+  .icon-close {
+    width: 44px;
+    height: 44px;
+  }
+
+  .menu-toggle,
+  .bag-trigger,
+  .header-orders-btn {
+    min-height: 44px;
+  }
+
+  .menu-toggle {
+    min-width: 44px;
+  }
+
+  .variant-btn {
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+
+  .cheese-toggle {
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+
+  .cheese-toggle input {
+    width: 17px;
+    height: 17px;
+  }
+
+  .add-btn {
+    min-height: 44px;
+    padding-inline: 18px;
+    font-size: 0.9rem;
+  }
+
+  .qty-stepper {
+    min-height: 44px;
+  }
+
+  .qty-stepper button {
+    min-width: 40px;
+    min-height: 44px;
+  }
+
+  .history-track-btn,
+  .history-rate-btn {
+    min-height: 44px;
+    padding-inline: 14px;
+  }
+
+  .orders-restore-row input,
+  .orders-restore-row .btn--sm-inline {
+    min-height: 44px;
+    height: 44px;
+  }
+
+  .map-card__actions .btn {
+    min-height: 42px;
+  }
+
+  .footer-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+  }
+
+  .orders-restore-box {
+    margin-bottom: 12px;
+  }
+
+  #myOrdersDrawerScroll {
+    padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  }
+}
