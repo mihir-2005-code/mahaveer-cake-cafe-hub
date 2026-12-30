@@ -144,6 +144,52 @@
             </section>
           </div>
 
+          <section class="track-card feedback-card" id="feedbackSection" hidden>
+            <div id="feedbackFormWrap">
+              <span class="eyebrow">Private Feedback</span>
+              <h2 class="track-section-title feedback-title">How was your order?</h2>
+              <p class="feedback-privacy-note">
+                Only visible to the Mahaveer Cake &amp; Cafe Hub team &mdash; your feedback is never shown publicly on the website.
+              </p>
+
+              <form id="feedbackForm" class="feedback-form">
+                <div class="feedback-stars" id="feedbackStars" role="group" aria-label="Rate your order from 1 to 5 stars">
+                  <button type="button" class="star-btn" data-rating="1" aria-label="1 star" aria-pressed="false">&#9733;</button>
+                  <button type="button" class="star-btn" data-rating="2" aria-label="2 stars" aria-pressed="false">&#9733;</button>
+                  <button type="button" class="star-btn" data-rating="3" aria-label="3 stars" aria-pressed="false">&#9733;</button>
+                  <button type="button" class="star-btn" data-rating="4" aria-label="4 stars" aria-pressed="false">&#9733;</button>
+                  <button type="button" class="star-btn" data-rating="5" aria-label="5 stars" aria-pressed="false">&#9733;</button>
+                  <span class="feedback-rating-label" id="feedbackRatingLabel">Select a rating</span>
+                </div>
+
+                <div class="field">
+                  <label for="feedbackComment">Your message (optional)</label>
+                  <textarea
+                    id="feedbackComment"
+                    rows="3"
+                    maxlength="1000"
+                    placeholder="Share what you liked or how we can do better..."
+                  ></textarea>
+                  <span class="feedback-char-count" id="feedbackCharCount">0 / 1000</span>
+                </div>
+
+                <p class="feedback-error" id="feedbackError" role="alert" hidden></p>
+
+                <button type="submit" class="btn btn--primary" id="submitFeedbackBtn">
+                  Send Private Feedback
+                </button>
+              </form>
+            </div>
+
+            <div class="feedback-done" id="feedbackDone" hidden>
+              <span class="eyebrow">Feedback Received</span>
+              <h2 class="track-section-title feedback-title">Thank you for sharing!</h2>
+              <p class="feedback-privacy-note">
+                Your private feedback has been sent directly to the Mahaveer Cake &amp; Cafe Hub team. It will not appear on the public website.
+              </p>
+            </div>
+          </section>
+
           <section class="track-card track-footer-bar">
             <div class="track-actions">
               <button type="button" class="btn btn--primary" id="copyLinkBtn">Copy Tracking Link</button>

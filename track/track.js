@@ -91,6 +91,27 @@
   const refreshBtn = document.getElementById('refreshBtn');
   const toastEl = document.getElementById('toast');
 
+  const feedbackSection = document.getElementById('feedbackSection');
+  const feedbackFormWrap = document.getElementById('feedbackFormWrap');
+  const feedbackDone = document.getElementById('feedbackDone');
+  const feedbackForm = document.getElementById('feedbackForm');
+  const feedbackStars = document.getElementById('feedbackStars');
+  const feedbackRatingLabel = document.getElementById('feedbackRatingLabel');
+  const feedbackComment = document.getElementById('feedbackComment');
+  const feedbackCharCount = document.getElementById('feedbackCharCount');
+  const feedbackError = document.getElementById('feedbackError');
+  const submitFeedbackBtn = document.getElementById('submitFeedbackBtn');
+
+  const RATING_TEXTS = {
+    1: '1 / 5 · Poor',
+    2: '2 / 5 · Fair',
+    3: '3 / 5 · Good',
+    4: '4 / 5 · Very Good',
+    5: '5 / 5 · Loved it!',
+  };
+  let selectedRating = 0;
+  let feedbackSubmittedLocal = false;
+
   let currentOrder = null;
   let realtimeSub = null;
   let activeChannelKey = '';
@@ -315,6 +336,18 @@
       instructionsBox.hidden = true;
     }
 
+    // Private post-delivery feedback card (ONLY when completed)
+    if (feedbackSection) {
+      if (order.order_status === 'completed') {
+        feedbackSection.hidden = false;
+        const alreadyDone = Boolean(order.feedback_submitted || feedbackSubmittedLocal);
+        if (feedbackFormWrap) feedbackFormWrap.hidden = alreadyDone;
+        if (feedbackDone) feedbackDone.hidden = !alreadyDone;
+      } else {
+        feedbackSection.hidden = true;
+      }
+    }
+
     // Notify customer when authoritative state changes (from either Realtime OR polling)
     if (prevStatus && prevStatus !== order.order_status) {
       showToast(`Status updated: ${STATUS_LABELS[order.order_status] || order.order_status}`);
@@ -499,6 +532,94 @@
       showToast('Copy the URL from your browser address bar.');
     }
   });
+
+  function renderFeedbackStars(rating) {
+    if (!feedbackStars) return;
+    feedbackStars.querySelectorAll('.star-btn').forEach((btn) => {
+      const val = Number(btn.dataset.rating);
+      const active = val <= rating;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(val === rating));
+    });
+    if (feedbackRatingLabel) {
+      feedbackRatingLabel.textContent = RATING_TEXTS[rating] || 'Select a rating';
+    }
+  }
+
+  if (feedbackStars) {
+    feedbackStars.addEventListener('click', (e) => {
+      const btn = e.target.closest('.star-btn');
+      if (!btn) return;
+      selectedRating = Number(btn.dataset.rating) || 0;
+      renderFeedbackStars(selectedRating);
+      if (feedbackError) feedbackError.hidden = true;
+    });
+  }
+
+  if (feedbackComment && feedbackCharCount) {
+    feedbackComment.addEventListener('input', () => {
+      feedbackCharCount.textContent = `${feedbackComment.value.length} / 1000`;
+    });
+  }
+
+  if (feedbackForm) {
+    feedbackForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (feedbackError) feedbackError.hidden = true;
+
+      if (selectedRating < 1 || selectedRating > 5) {
+        if (feedbackError) {
+          feedbackError.textContent = 'Please tap a star rating from 1 to 5 before sending.';
+          feedbackError.hidden = false;
+        }
+        return;
+      }
+
+      if (!trackingToken || !SUPABASE_URL || !SUPABASE_KEY) return;
+      submitFeedbackBtn.disabled = true;
+      submitFeedbackBtn.textContent = 'Sending...';
+
+      try {
+        const res = await fetch(`${SUPABASE_URL}/functions/v1/submit-feedback`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            apikey: SUPABASE_KEY,
+          },
+          body: JSON.stringify({
+            token: trackingToken,
+            rating: selectedRating,
+            comment: feedbackComment ? feedbackComment.value.trim() : '',
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (data.already_submitted) {
+            feedbackSubmittedLocal = true;
+            if (currentOrder) currentOrder.feedback_submitted = true;
+            if (feedbackFormWrap) feedbackFormWrap.hidden = true;
+            if (feedbackDone) feedbackDone.hidden = false;
+            return;
+          }
+          throw new Error(data.error || 'Could not send feedback. Please try again.');
+        }
+
+        feedbackSubmittedLocal = true;
+        if (currentOrder) currentOrder.feedback_submitted = true;
+        if (feedbackFormWrap) feedbackFormWrap.hidden = true;
+        if (feedbackDone) feedbackDone.hidden = false;
+        showToast('Thank you for your private feedback!');
+      } catch (err) {
+        if (feedbackError) {
+          feedbackError.textContent = err.message || 'Could not send feedback. Please try again.';
+          feedbackError.hidden = false;
+        }
+      } finally {
+        submitFeedbackBtn.disabled = false;
+        submitFeedbackBtn.textContent = 'Send Private Feedback';
+      }
+    });
+  }
 
   refreshBtn.addEventListener('click', async () => {
     refreshBtn.disabled = true;

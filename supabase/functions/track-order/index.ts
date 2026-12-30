@@ -103,7 +103,12 @@ Deno.serve(async (req: Request) => {
     return json(404, { error: "Order not found for this tracking link." });
   }
 
-  const [{ data: items, error: itemsErr }, { data: history, error: histErr }, { data: settings }] = await Promise.all([
+  const [
+    { data: items, error: itemsErr },
+    { data: history, error: histErr },
+    { data: settings },
+    { data: feedbackRow },
+  ] = await Promise.all([
     supabase
       .from("order_items")
       .select("product_name, variant_label, extra_cheese, quantity, unit_price, subtotal")
@@ -119,6 +124,11 @@ Deno.serve(async (req: Request) => {
       .from("store_settings")
       .select("upi_enabled, upi_id, upi_payee_name")
       .eq("id", 1)
+      .maybeSingle(),
+    supabase
+      .from("order_feedback")
+      .select("id")
+      .eq("order_id", order.id)
       .maybeSingle(),
   ]);
 
@@ -148,6 +158,7 @@ Deno.serve(async (req: Request) => {
     payment_status: order.payment_status,
     order_status: order.order_status,
     status_description: statusDescription,
+    feedback_submitted: Boolean(feedbackRow?.id),
     realtime_channel: order.realtime_channel,
     created_at: order.created_at,
     updated_at: order.updated_at,

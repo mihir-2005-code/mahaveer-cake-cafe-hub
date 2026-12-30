@@ -123,6 +123,7 @@
         <!-- Navigation Tabs -->
         <nav class="admin-tabs" aria-label="Dashboard sections">
           <button type="button" class="admin-tab is-active" data-tab="orders">Orders</button>
+          <button type="button" class="admin-tab" data-tab="feedback">Feedback</button>
           <button type="button" class="admin-tab" data-tab="menu">Menu &amp; Settings</button>
         </nav>
 
@@ -188,6 +189,50 @@
           <!-- Orders List -->
           <div class="orders-list" id="ordersList" aria-live="polite">
             <div class="admin-empty">Loading orders...</div>
+          </div>
+        </section>
+
+        <!-- PRIVATE FEEDBACK TAB -->
+        <section id="feedbackPanel" hidden>
+          <div class="admin-top-bar">
+            <div>
+              <h1 class="admin-heading">Private Customer Feedback</h1>
+              <p class="admin-sub">Visible only to administrators &mdash; never displayed on the public website.</p>
+            </div>
+            <div class="admin-top-actions">
+              <button type="button" class="btn btn--outline btn--admin-sm" id="refreshFeedbackBtn">
+                Refresh Feedback
+              </button>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <span class="kpi-label">Total Feedback</span>
+              <strong class="kpi-val" id="fbKpiTotal">0</strong>
+            </div>
+            <div class="kpi-card kpi-card--paid">
+              <span class="kpi-label">Average Rating</span>
+              <strong class="kpi-val" id="fbKpiAvg">—</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">5-Star Reviews</span>
+              <strong class="kpi-val" id="fbKpiFive">0</strong>
+            </div>
+            <div class="kpi-card kpi-card--unpaid">
+              <span class="kpi-label">Needs Attention (&le;3&#9733;)</span>
+              <strong class="kpi-val" id="fbKpiLow">0</strong>
+            </div>
+          </div>
+
+          <div class="orders-toolbar">
+            <div class="status-filter-row" id="feedbackRatingFilters" role="tablist" aria-label="Filter feedback by rating"></div>
+          </div>
+
+          <div class="checkout-error" id="feedbackAdminError" role="alert" hidden></div>
+
+          <div class="orders-list" id="adminFeedbackList" aria-live="polite">
+            <div class="admin-empty">Loading feedback...</div>
           </div>
         </section>
 

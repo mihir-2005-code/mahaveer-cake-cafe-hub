@@ -71,7 +71,19 @@
   const logoutBtn = document.getElementById('logoutBtn');
   const adminTabs = document.querySelectorAll('.admin-tab');
   const ordersPanel = document.getElementById('ordersPanel');
+  const feedbackPanel = document.getElementById('feedbackPanel');
   const menuPanel = document.getElementById('menuPanel');
+
+  const refreshFeedbackBtn = document.getElementById('refreshFeedbackBtn');
+  const fbKpiTotal = document.getElementById('fbKpiTotal');
+  const fbKpiAvg = document.getElementById('fbKpiAvg');
+  const fbKpiFive = document.getElementById('fbKpiFive');
+  const fbKpiLow = document.getElementById('fbKpiLow');
+  const feedbackRatingFilters = document.getElementById('feedbackRatingFilters');
+  const feedbackAdminError = document.getElementById('feedbackAdminError');
+  const adminFeedbackList = document.getElementById('adminFeedbackList');
+  let allFeedback = [];
+  let activeFeedbackFilter = 'all';
 
   const kpiTotal = document.getElementById('kpiTotal');
   const kpiPending = document.getElementById('kpiPending');
@@ -206,7 +218,7 @@
       const { data: orders, error: ordErr } = await supabaseClient
         .from('orders')
         .select(
-          'id, order_number, customer_name, customer_phone, delivery_address, fulfillment_type, special_instructions, subtotal, total_amount, free_treat_selected, payment_method, payment_status, order_status, created_at, updated_at, order_items(product_name, variant_label, extra_cheese, quantity, unit_price, subtotal), order_notifications(event_type, status, error_message, sent_at)'
+          'id, order_number, customer_name, customer_phone, delivery_address, fulfillment_type, special_instructions, subtotal, total_amount, free_treat_selected, payment_method, payment_status, order_status, created_at, updated_at, order_items(product_name, variant_label, extra_cheese, quantity, unit_price, subtotal), order_notifications(event_type, status, error_message, sent_at), order_feedback(rating, comment, created_at)'
         )
         .order('created_at', { ascending: false })
         .limit(200);
@@ -343,6 +355,12 @@
         } else if (skippedCount > 0) {
           notifBadgeHtml = `<span class="notif-chip notif-chip--skipped_unconfigured" title="WhatsApp Business API secrets not configured yet">WA: Not configured</span>`;
         }
+        const fbRow = Array.isArray(order.order_feedback)
+          ? order.order_feedback[0]
+          : order.order_feedback || null;
+        const feedbackChipHtml = fbRow && fbRow.rating
+          ? `<button type="button" class="notif-chip notif-chip--feedback" data-open-feedback-tab="1" title="View private customer feedback">★ ${escapeHtml(fbRow.rating)}/5 Feedback</button>`
+          : '';
         const buttons = getActionButtons(order);
 
         return `<article class="order-card${order.order_status === 'pending' ? ' order-card--pending' : ''}">
@@ -355,6 +373,7 @@
               <span class="status-badge status-badge--${escapeHtml(order.order_status)}">${escapeHtml(STATUS_LABELS[order.order_status] || order.order_status)}</span>
               <span class="pay-badge pay-badge--${escapeHtml(order.payment_status)}">${escapeHtml(PAYMENT_STATUS_LABELS[order.payment_status] || order.payment_status)}</span>
               ${notifBadgeHtml}
+              ${feedbackChipHtml}
             </div>
           </div>
 
@@ -511,17 +530,145 @@
     showToast('Signed out');
   });
 
+  function switchAdminTab(target) {
+    adminTabs.forEach((t) => t.classList.toggle('is-active', t.dataset.tab === target));
+    ordersPanel.hidden = target !== 'orders';
+    if (feedbackPanel) feedbackPanel.hidden = target !== 'feedback';
+    menuPanel.hidden = target !== 'menu';
+    if (target === 'feedback' && currentSession) {
+      loadFeedback();
+    } else if (target === 'menu' && currentSession) {
+      loadMenuManagementData();
+    }
+  }
+
   adminTabs.forEach((tab) => {
-    tab.addEventListener('click', () => {
-      const target = tab.dataset.tab;
-      adminTabs.forEach((t) => t.classList.toggle('is-active', t === tab));
-      ordersPanel.hidden = target !== 'orders';
-      menuPanel.hidden = target !== 'menu';
-      if (target === 'menu' && currentSession) {
-        loadMenuManagementData();
-      }
-    });
+    tab.addEventListener('click', () => switchAdminTab(tab.dataset.tab));
   });
+
+  // ========================================================================
+  // Private Customer Feedback (Admin-only via RLS)
+  // ========================================================================
+  const FEEDBACK_FILTERS = ['all', '5', '4', '3', '2', '1'];
+
+  function renderFeedbackFilterChips() {
+    if (!feedbackRatingFilters) return;
+    feedbackRatingFilters.innerHTML = FEEDBACK_FILTERS.map((val) => {
+      const label = val === 'all' ? 'All Ratings' : `${val} ★`;
+      return `<button type="button" class="filter-chip${activeFeedbackFilter === val ? ' is-active' : ''}" data-fb-filter="${val}">${escapeHtml(label)}</button>`;
+    }).join('');
+  }
+
+  function renderFeedbackList() {
+    if (!adminFeedbackList) return;
+    const filtered = allFeedback.filter((f) => {
+      if (activeFeedbackFilter === 'all') return true;
+      return String(f.rating) === activeFeedbackFilter;
+    });
+
+    if (!filtered.length) {
+      adminFeedbackList.innerHTML = `<div class="admin-empty">
+        <h2 class="admin-empty__title">No feedback yet</h2>
+        <p class="admin-empty__text">${
+          allFeedback.length
+            ? 'No feedback matches the selected star rating.'
+            : 'Private customer feedback submitted after completed orders will appear here.'
+        }</p>
+      </div>`;
+      return;
+    }
+
+    adminFeedbackList.innerHTML = filtered
+      .map((f) => {
+        const ord = f.orders || {};
+        const stars = Array.from({ length: 5 }, (_, i) =>
+          i < f.rating ? '<span>★</span>' : '<span class="feedback-stars-display__empty">★</span>'
+        ).join('');
+        const modeLabel = ord.fulfillment_type === 'delivery' ? 'Home Delivery' : 'Pickup';
+        return `<article class="feedback-admin-card${f.rating <= 3 ? ' feedback-admin-card--low' : ''}">
+          <div class="feedback-admin-head">
+            <div>
+              <h2 class="order-card__num">${escapeHtml(ord.order_number || 'Order')}</h2>
+              <p class="order-card__time">${escapeHtml(formatIST(f.created_at))} · ${escapeHtml(modeLabel)}${
+                ord.total_amount != null ? ` · ${formatINR(ord.total_amount)}` : ''
+              }</p>
+            </div>
+            <div class="feedback-stars-display" aria-label="${f.rating} out of 5 stars">
+              ${stars}
+              <span class="feedback-stars-display__num">${f.rating}/5</span>
+            </div>
+          </div>
+
+          ${
+            f.comment
+              ? `<p class="feedback-admin-comment">${escapeHtml(f.comment)}</p>`
+              : '<p class="feedback-admin-empty-comment">No written comment (rating only).</p>'
+          }
+
+          <div class="feedback-admin-meta">
+            ${ord.customer_name ? `<strong>${escapeHtml(ord.customer_name)}</strong>` : ''}
+            ${
+              ord.customer_phone
+                ? `<a href="tel:${escapeHtml(ord.customer_phone)}">${escapeHtml(ord.customer_phone)}</a>`
+                : ''
+            }
+          </div>
+        </article>`;
+      })
+      .join('');
+  }
+
+  function updateFeedbackKPIs() {
+    const total = allFeedback.length;
+    const five = allFeedback.filter((f) => f.rating === 5).length;
+    const low = allFeedback.filter((f) => f.rating <= 3).length;
+    const avg = total
+      ? (allFeedback.reduce((sum, f) => sum + Number(f.rating || 0), 0) / total).toFixed(1)
+      : '—';
+
+    if (fbKpiTotal) fbKpiTotal.textContent = String(total);
+    if (fbKpiAvg) fbKpiAvg.textContent = total ? `${avg} / 5` : '—';
+    if (fbKpiFive) fbKpiFive.textContent = String(five);
+    if (fbKpiLow) fbKpiLow.textContent = String(low);
+  }
+
+  async function loadFeedback() {
+    if (!currentSession || !adminFeedbackList) return;
+    if (feedbackAdminError) feedbackAdminError.hidden = true;
+    if (refreshFeedbackBtn) refreshFeedbackBtn.disabled = true;
+
+    try {
+      const { data, error } = await supabaseClient
+        .from('order_feedback')
+        .select('id, rating, comment, created_at, orders(order_number, customer_name, customer_phone, fulfillment_type, total_amount)')
+        .order('created_at', { ascending: false })
+        .limit(200);
+
+      if (error) throw error;
+      allFeedback = Array.isArray(data) ? data : [];
+      renderFeedbackFilterChips();
+      updateFeedbackKPIs();
+      renderFeedbackList();
+    } catch (err) {
+      if (feedbackAdminError) {
+        feedbackAdminError.textContent = err.message || 'Could not load customer feedback.';
+        feedbackAdminError.hidden = false;
+      }
+    } finally {
+      if (refreshFeedbackBtn) refreshFeedbackBtn.disabled = false;
+    }
+  }
+
+  if (refreshFeedbackBtn) refreshFeedbackBtn.addEventListener('click', loadFeedback);
+  if (feedbackRatingFilters) {
+    feedbackRatingFilters.addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-fb-filter]');
+      if (!chip) return;
+      activeFeedbackFilter = chip.dataset.fbFilter;
+      renderFeedbackFilterChips();
+      renderFeedbackList();
+    });
+  }
 
   // ========================================================================
   // Phase 6: Menu & Store Settings Management
@@ -1000,6 +1147,10 @@
   });
 
   ordersList.addEventListener('click', (e) => {
+    if (e.target.closest('[data-open-feedback-tab]')) {
+      switchAdminTab('feedback');
+      return;
+    }
     const btn = e.target.closest('[data-order-id]');
     if (!btn) return;
     openConfirm({
