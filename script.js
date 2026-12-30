@@ -13,6 +13,8 @@
 
   const STORAGE_KEY = 'mahaveer_cafe_bag_v2';
   const RECENT_ORDERS_KEY = 'mahaveer_recent_orders_v1';
+  const HISTORY_TOKEN_KEY = 'mahaveer_history_token_v1';
+  const RECOVERY_CODE_KEY = 'mahaveer_recovery_code_v1';
 
   const supabaseClient =
     window.supabase && SUPABASE_URL && SUPABASE_KEY
@@ -41,8 +43,10 @@
   let selectedPaymentMethod = 'cash_on_pickup';
   let selectedFreeTreat = 'Cold Cappuccino';
   let checkoutRequestId = null;
+  let checkoutRequestSecret = null;
   let isSubmittingOrder = false;
   let lastTrackingUrl = '';
+  let lastRecoveryCode = '';
   let toastTimer = null;
 
   // Per-card UI selections (keyed by product UUID)
@@ -101,6 +105,48 @@
       }));
     } catch {
       return [];
+    }
+  }
+
+  function makeSecretToken() {
+    const bytes = new Uint8Array(32);
+    crypto.getRandomValues(bytes);
+    let binary = '';
+    for (const b of bytes) binary += String.fromCharCode(b);
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function getHistoryToken() {
+    try {
+      return localStorage.getItem(HISTORY_TOKEN_KEY) || '';
+    } catch {
+      return '';
+    }
+  }
+
+  function setHistoryToken(token) {
+    try {
+      if (token) localStorage.setItem(HISTORY_TOKEN_KEY, token);
+      else localStorage.removeItem(HISTORY_TOKEN_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function getSavedRecoveryCode() {
+    try {
+      return localStorage.getItem(RECOVERY_CODE_KEY) || '';
+    } catch {
+      return '';
+    }
+  }
+
+  function setSavedRecoveryCode(code) {
+    try {
+      if (code) localStorage.setItem(RECOVERY_CODE_KEY, code);
+      else localStorage.removeItem(RECOVERY_CODE_KEY);
+    } catch {
+      // Ignore storage errors
     }
   }
 
@@ -191,6 +237,10 @@
   const successUpiAmount = document.getElementById('successUpiAmount');
   const successUpiId = document.getElementById('successUpiId');
   const successUpiName = document.getElementById('successUpiName');
+  const successNotificationNote = document.getElementById('successNotificationNote');
+  const successRecoveryBox = document.getElementById('successRecoveryBox');
+  const successRecoveryCode = document.getElementById('successRecoveryCode');
+  const copyRecoveryCodeBtn = document.getElementById('copyRecoveryCodeBtn');
   const trackOrderLink = document.getElementById('trackOrderLink');
   const copyTrackingLinkBtn = document.getElementById('copyTrackingLinkBtn');
   const viewAllOrdersBtn = document.getElementById('viewAllOrdersBtn');
@@ -201,8 +251,20 @@
   const mobileOrdersBtn = document.getElementById('mobileOrdersBtn');
   const myOrdersDialog = document.getElementById('myOrdersDialog');
   const closeMyOrdersBtn = document.getElementById('closeMyOrdersBtn');
+  const myOrdersSyncBanner = document.getElementById('myOrdersSyncBanner');
+  const drawerRecoveryCode = document.getElementById('drawerRecoveryCode');
+  const drawerCopyRecoveryBtn = document.getElementById('drawerCopyRecoveryBtn');
+  const drawerCopyHistoryLinkBtn = document.getElementById('drawerCopyHistoryLinkBtn');
   const myOrdersList = document.getElementById('myOrdersList');
   const myOrdersFooter = document.getElementById('myOrdersFooter');
+  const ordersRestoreDetails = document.getElementById('ordersRestoreDetails');
+  const restoreHistoryForm = document.getElementById('restoreHistoryForm');
+  const restoreCodeInput = document.getElementById('restoreCodeInput');
+  const restoreCodeBtn = document.getElementById('restoreCodeBtn');
+  const importOrderForm = document.getElementById('importOrderForm');
+  const importTokenInput = document.getElementById('importTokenInput');
+  const importOrderBtn = document.getElementById('importOrderBtn');
+  const historyActionMsg = document.getElementById('historyActionMsg');
   const clearHistoryBtn = document.getElementById('clearHistoryBtn');
 
   const sendWhatsappBtn = document.getElementById('sendWhatsappOrder');
@@ -760,10 +822,43 @@
     }
   }
 
+  const PAYMENT_STATUS_LABELS = {
+    unpaid: 'Unpaid',
+    pending_verification: 'Awaiting Verification',
+    paid: 'Paid',
+  };
+
+  function showHistoryActionMsg(msg, isError = false) {
+    if (!historyActionMsg) return;
+    historyActionMsg.textContent = msg;
+    historyActionMsg.classList.toggle('is-error', Boolean(isError));
+    historyActionMsg.hidden = false;
+  }
+
+  function renderDrawerSyncBanner() {
+    if (!myOrdersSyncBanner || !drawerRecoveryCode) return;
+    const savedCode = getSavedRecoveryCode();
+    const hasSession = Boolean(getHistoryToken());
+    if (savedCode) {
+      myOrdersSyncBanner.hidden = false;
+      drawerRecoveryCode.textContent = savedCode;
+      if (drawerCopyHistoryLinkBtn) drawerCopyHistoryLinkBtn.hidden = !hasSession;
+    } else if (hasSession) {
+      myOrdersSyncBanner.hidden = false;
+      drawerRecoveryCode.textContent = 'Synced on this device';
+      if (drawerCopyRecoveryBtn) drawerCopyRecoveryBtn.hidden = true;
+      if (drawerCopyHistoryLinkBtn) drawerCopyHistoryLinkBtn.hidden = false;
+    } else {
+      myOrdersSyncBanner.hidden = true;
+    }
+    if (savedCode && drawerCopyRecoveryBtn) drawerCopyRecoveryBtn.hidden = false;
+  }
+
   function renderRecentOrdersBar() {
     const recent = loadRecentOrders();
+    const hasVault = Boolean(getHistoryToken());
     if (openOrdersBtn && myOrdersCount) {
-      openOrdersBtn.hidden = recent.length === 0;
+      openOrdersBtn.hidden = recent.length === 0 && !hasVault;
       myOrdersCount.textContent = String(recent.length);
     }
     if (!recent.length) {
@@ -786,14 +881,16 @@
   }
 
   function renderMyOrdersList(orders) {
+    renderDrawerSyncBanner();
+    const hasVault = Boolean(getHistoryToken());
     if (!orders.length) {
       myOrdersList.innerHTML = `
         <div class="bag-empty">
           <p class="bag-empty__title">No orders yet</p>
-          <p class="bag-empty__text">Orders you place on this device will appear here with live tracking links.</p>
+          <p class="bag-empty__text">Orders you place are saved securely in our database. Use your Recovery Code below to load orders from another device.</p>
         </div>
       `;
-      myOrdersFooter.hidden = true;
+      myOrdersFooter.hidden = !hasVault;
       return;
     }
 
@@ -801,7 +898,8 @@
     myOrdersList.innerHTML = orders
       .map((o) => {
         const status = o.order_status || 'pending';
-        const trackHref = o.tracking_path || (o.tracking_token ? `track/?token=${encodeURIComponent(o.tracking_token)}` : 'track/');
+        const payStatus = o.payment_status || '';
+        const trackHref = o.tracking_path || (o.tracking_token ? `track/?token=${encodeURIComponent(o.tracking_token)}` : '');
         const itemsText = Array.isArray(o.items) && o.items.length
           ? o.items
               .map((i) => {
@@ -818,22 +916,74 @@
                 o.fulfillment_type ? ` · ${o.fulfillment_type === 'delivery' ? 'Delivery' : 'Pickup'}` : ''
               }</p>
             </div>
-            <span class="status-badge status-badge--${escapeHtml(status)}">${escapeHtml(STATUS_LABELS[status] || status)}</span>
+            <div class="history-card__badges">
+              <span class="status-badge status-badge--${escapeHtml(status)}">${escapeHtml(STATUS_LABELS[status] || status)}</span>
+              ${
+                payStatus
+                  ? `<span class="history-pay-pill${payStatus === 'paid' ? ' history-pay-pill--paid' : ''}">${escapeHtml(PAYMENT_STATUS_LABELS[payStatus] || payStatus)}</span>`
+                  : ''
+              }
+            </div>
           </div>
           ${itemsText ? `<p class="history-card__items">${escapeHtml(itemsText)}</p>` : ''}
           <div class="history-card__foot">
             <span class="history-card__total">${formatINR(o.total_amount || 0)}</span>
-            <a href="${escapeHtml(trackHref)}" class="btn btn--primary history-track-btn">Track Order &rarr;</a>
+            ${
+              trackHref
+                ? `<a href="${escapeHtml(trackHref)}" class="btn btn--primary history-track-btn">Track Order &rarr;</a>`
+                : '<span class="history-card__time">Link unavailable</span>'
+            }
           </div>
         </article>`;
       })
       .join('');
   }
 
-  async function refreshMyOrdersStatuses() {
-    const orders = loadRecentOrders();
-    if (!orders.length || !SUPABASE_URL || !SUPABASE_KEY) return;
+  function cacheOrdersLocally(orders) {
+    try {
+      localStorage.setItem(RECENT_ORDERS_KEY, JSON.stringify((orders || []).slice(0, 30)));
+    } catch {
+      // Ignore storage errors
+    }
+    renderRecentOrdersBar();
+  }
 
+  async function refreshMyOrdersFromServer() {
+    if (!SUPABASE_URL || !SUPABASE_KEY) return;
+    const historyToken = getHistoryToken();
+
+    // Primary source of truth: PostgreSQL guest order vault via `get-order-history`
+    if (historyToken) {
+      try {
+        const res = await fetch(`${SUPABASE_URL}/functions/v1/get-order-history`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            apikey: SUPABASE_KEY,
+          },
+          body: JSON.stringify({ action: 'list', history_token: historyToken }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && Array.isArray(data.orders)) {
+          cacheOrdersLocally(data.orders);
+          renderMyOrdersList(data.orders);
+          return;
+        }
+        if (res.status === 404 || res.status === 401) {
+          showHistoryActionMsg(
+            data.error || 'Session expired. Enter your Recovery Code below to restore orders.',
+            true
+          );
+          if (ordersRestoreDetails) ordersRestoreDetails.open = true;
+        }
+      } catch {
+        // Fall through to cached local fallback if offline
+      }
+    }
+
+    // Fallback for pre-migration local orders or temporary offline mode
+    const orders = loadRecentOrders();
+    if (!orders.length) return;
     const updated = await Promise.all(
       orders.map(async (o) => {
         let token = o.tracking_token || '';
@@ -875,16 +1025,13 @@
       })
     );
 
-    if (!loadRecentOrders().length) return;
-    try {
-      localStorage.setItem(RECENT_ORDERS_KEY, JSON.stringify(updated.slice(0, 15)));
-    } catch {
-      // Ignore storage errors
-    }
+    if (!loadRecentOrders().length && !getHistoryToken()) return;
+    cacheOrdersLocally(updated);
     renderMyOrdersList(updated);
   }
 
   function openMyOrders() {
+    if (historyActionMsg) historyActionMsg.hidden = true;
     const orders = loadRecentOrders();
     renderMyOrdersList(orders);
     if (typeof myOrdersDialog.showModal === 'function') {
@@ -892,7 +1039,7 @@
     } else {
       myOrdersDialog.setAttribute('open', '');
     }
-    if (orders.length) refreshMyOrdersStatuses();
+    if (orders.length || getHistoryToken()) refreshMyOrdersFromServer();
   }
 
   function updateBagUI(popBadge) {
@@ -1028,11 +1175,15 @@
 
     if (!checkoutRequestId) {
       checkoutRequestId = makeUuid();
+      checkoutRequestSecret = makeSecretToken();
     }
 
     const subtotal = resolved.reduce((sum, i) => sum + i.lineTotal, 0);
+    const currentHistoryToken = getHistoryToken();
     const payload = {
       client_request_id: checkoutRequestId,
+      client_request_secret: checkoutRequestSecret,
+      history_token: currentHistoryToken || undefined,
       customer_name: checkoutName.value.trim(),
       customer_phone: checkoutPhone.value.trim(),
       fulfillment_type: fulfillmentMode,
@@ -1073,7 +1224,21 @@
         throw new Error('Order response was incomplete. Please call +91 77355 66669 to confirm.');
       }
 
-      if (result.duplicate) {
+      // Persist PostgreSQL guest order history credentials when newly issued
+      if (result.history_token) {
+        setHistoryToken(result.history_token);
+      }
+      if (result.recovery_code) {
+        setSavedRecoveryCode(result.recovery_code);
+        lastRecoveryCode = result.recovery_code;
+      } else {
+        lastRecoveryCode = getSavedRecoveryCode();
+      }
+
+      const hasTracking = Boolean(result.tracking_token || result.tracking_path);
+      const isVerifiedDup = Boolean(result.duplicate && result.verified_owner !== false && hasTracking);
+
+      if (result.duplicate && !isVerifiedDup) {
         const dupStatus = result.order_status || 'pending';
         successHeading.textContent = 'Order Already Placed';
         successMessage.textContent = result.message || 'This order was already submitted safely.';
@@ -1083,9 +1248,11 @@
         successFulfillmentRow.hidden = true;
         successPaymentRow.hidden = true;
         successItemsList.hidden = true;
-        successTotal.textContent = formatINR(result.total_amount || 0);
+        successTotal.textContent = result.total_amount ? formatINR(result.total_amount) : '—';
         successFreebieRow.hidden = true;
         successUpiBox.hidden = true;
+        if (successNotificationNote) successNotificationNote.hidden = true;
+        if (successRecoveryBox) successRecoveryBox.hidden = true;
         trackOrderLink.hidden = true;
         copyTrackingLinkBtn.hidden = true;
       } else {
@@ -1093,6 +1260,8 @@
         const trackingPath = result.tracking_path || `track/?token=${encodeURIComponent(trackingToken)}`;
         lastTrackingUrl = new URL(trackingPath, window.location.href).href;
         const confirmedStatus = result.order_status || 'pending';
+        const confirmedFulfillment = result.fulfillment_type || fulfillmentMode;
+        const confirmedPayment = result.payment_method || selectedPaymentMethod;
         const confirmedItems = Array.isArray(result.items) && result.items.length
           ? result.items
           : resolved.map((i) => ({
@@ -1109,22 +1278,25 @@
           tracking_token: trackingToken,
           tracking_path: trackingPath,
           total_amount: result.total_amount,
-          fulfillment_type: result.fulfillment_type || fulfillmentMode,
-          payment_method: result.payment_method || selectedPaymentMethod,
+          fulfillment_type: confirmedFulfillment,
+          payment_method: confirmedPayment,
+          payment_status: result.payment_status || 'unpaid',
           order_status: confirmedStatus,
           items: confirmedItems,
           created_at: result.created_at || new Date().toISOString(),
         });
 
-        successHeading.textContent = 'Order Confirmed!';
-        successMessage.textContent = 'Your order is pending confirmation by Mahaveer Cake & Cafe Hub.';
+        successHeading.textContent = result.duplicate ? 'Order Already Placed!' : 'Order Confirmed!';
+        successMessage.textContent = result.duplicate
+          ? result.message || 'This order was already placed safely. Here is your live tracking link.'
+          : 'Your order is pending confirmation by Mahaveer Cake & Cafe Hub.';
         successOrderNumber.textContent = result.order_number;
         successStatus.className = `status-badge status-badge--${confirmedStatus}`;
         successStatus.textContent = STATUS_LABELS[confirmedStatus] || confirmedStatus;
         successFulfillmentRow.hidden = false;
-        successFulfillment.textContent = (result.fulfillment_type || fulfillmentMode) === 'delivery' ? 'Home Delivery' : 'Pickup';
+        successFulfillment.textContent = confirmedFulfillment === 'delivery' ? 'Home Delivery' : 'Pickup';
         successPaymentRow.hidden = false;
-        successPayment.textContent = PAYMENT_LABELS[result.payment_method || selectedPaymentMethod] || selectedPaymentMethod;
+        successPayment.textContent = PAYMENT_LABELS[confirmedPayment] || confirmedPayment;
 
         successItemsList.hidden = false;
         successItemsList.innerHTML = confirmedItems
@@ -1155,14 +1327,41 @@
           successUpiBox.hidden = true;
         }
 
+        // Honest WhatsApp notification status note
+        if (successNotificationNote) {
+          const notifStatus = result.notification?.status;
+          if (notifStatus === 'sent') {
+            successNotificationNote.textContent =
+              'WhatsApp order confirmation sent. You will receive updates as your order progresses.';
+            successNotificationNote.hidden = false;
+          } else if (notifStatus === 'skipped_unconfigured' || notifStatus === 'failed') {
+            successNotificationNote.textContent =
+              'Live order tracking is active below. Automatic WhatsApp alerts are currently unavailable — please keep this tracking link open.';
+            successNotificationNote.hidden = false;
+          } else {
+            successNotificationNote.hidden = true;
+          }
+        }
+
+        // Recovery code card (cross-device order history)
+        if (successRecoveryBox && successRecoveryCode) {
+          if (lastRecoveryCode) {
+            successRecoveryBox.hidden = false;
+            successRecoveryCode.textContent = lastRecoveryCode;
+          } else {
+            successRecoveryBox.hidden = true;
+          }
+        }
+
         trackOrderLink.hidden = false;
         copyTrackingLinkBtn.hidden = false;
         trackOrderLink.href = lastTrackingUrl;
       }
 
-      // Clear bag & reset checkout attempt ID after confirmed creation
+      // Clear bag & reset checkout attempt ID/secret after confirmed creation
       bag = [];
       checkoutRequestId = null;
+      checkoutRequestSecret = null;
       saveBag();
       orderNoteEl.value = '';
       updateBagUI(false);
@@ -1344,17 +1543,136 @@
       if (e.target === myOrdersDialog) myOrdersDialog.close();
     });
   }
+  if (copyRecoveryCodeBtn) {
+    copyRecoveryCodeBtn.addEventListener('click', async () => {
+      if (!lastRecoveryCode) return;
+      try {
+        await navigator.clipboard.writeText(lastRecoveryCode);
+        showToast('Recovery code copied!');
+      } catch {
+        showToast('Select and copy the recovery code shown.');
+      }
+    });
+  }
+
+  if (drawerCopyRecoveryBtn) {
+    drawerCopyRecoveryBtn.addEventListener('click', async () => {
+      const code = getSavedRecoveryCode();
+      if (!code) return;
+      try {
+        await navigator.clipboard.writeText(code);
+        showToast('Recovery code copied!');
+      } catch {
+        showToast('Select and copy the recovery code shown.');
+      }
+    });
+  }
+
+  if (drawerCopyHistoryLinkBtn) {
+    drawerCopyHistoryLinkBtn.addEventListener('click', async () => {
+      const token = getHistoryToken();
+      if (!token) return;
+      const url = new URL(`?history=${encodeURIComponent(token)}`, window.location.origin + window.location.pathname).href;
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast('Private history link copied!');
+      } catch {
+        showToast('Could not copy automatically — save your Recovery Code.');
+      }
+    });
+  }
+
+  if (restoreHistoryForm) {
+    restoreHistoryForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const code = restoreCodeInput.value.trim();
+      if (!code || !SUPABASE_URL || !SUPABASE_KEY) return;
+      restoreCodeBtn.disabled = true;
+      restoreCodeBtn.textContent = '...';
+      try {
+        const res = await fetch(`${SUPABASE_URL}/functions/v1/get-order-history`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            apikey: SUPABASE_KEY,
+          },
+          body: JSON.stringify({ action: 'list', recovery_code: code }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showHistoryActionMsg(data.error || 'Could not restore order history.', true);
+          return;
+        }
+        if (data.history_token) setHistoryToken(data.history_token);
+        setSavedRecoveryCode(code.toUpperCase());
+        const orders = Array.isArray(data.orders) ? data.orders : [];
+        cacheOrdersLocally(orders);
+        renderMyOrdersList(orders);
+        restoreCodeInput.value = '';
+        showHistoryActionMsg(`Restored ${orders.length} order${orders.length === 1 ? '' : 's'} from database!`);
+      } catch {
+        showHistoryActionMsg('Connection error. Please try again.', true);
+      } finally {
+        restoreCodeBtn.disabled = false;
+        restoreCodeBtn.textContent = 'Restore';
+      }
+    });
+  }
+
+  if (importOrderForm) {
+    importOrderForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const raw = importTokenInput.value.trim();
+      if (!raw || !SUPABASE_URL || !SUPABASE_KEY) return;
+      importOrderBtn.disabled = true;
+      importOrderBtn.textContent = '...';
+      try {
+        const res = await fetch(`${SUPABASE_URL}/functions/v1/get-order-history`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            apikey: SUPABASE_KEY,
+          },
+          body: JSON.stringify({
+            action: 'link_order',
+            tracking_token: raw,
+            history_token: getHistoryToken() || undefined,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showHistoryActionMsg(data.error || 'Could not import order.', true);
+          return;
+        }
+        if (data.history_token) setHistoryToken(data.history_token);
+        if (data.recovery_code) setSavedRecoveryCode(data.recovery_code);
+        const orders = Array.isArray(data.orders) ? data.orders : [];
+        cacheOrdersLocally(orders);
+        renderMyOrdersList(orders);
+        importTokenInput.value = '';
+        showHistoryActionMsg('Order imported into your permanent history!');
+      } catch {
+        showHistoryActionMsg('Connection error. Please try again.', true);
+      } finally {
+        importOrderBtn.disabled = false;
+        importOrderBtn.textContent = 'Import';
+      }
+    });
+  }
+
   if (clearHistoryBtn) {
     clearHistoryBtn.addEventListener('click', () => {
-      if (!window.confirm('Clear your saved order history on this device? (Orders remain safely stored with the cafe.)')) return;
+      if (!window.confirm('Sign out of order history on this device? Your orders stay safely saved in the database and can be restored anytime using your Recovery Code.')) return;
       try {
         localStorage.removeItem(RECENT_ORDERS_KEY);
       } catch {
         // Ignore storage errors
       }
+      setHistoryToken('');
+      setSavedRecoveryCode('');
       renderMyOrdersList([]);
       renderRecentOrdersBar();
-      showToast('Order history cleared');
+      showToast('Signed out of order history on this device');
     });
   }
 
@@ -1377,6 +1695,7 @@
   clearBagBtn.addEventListener('click', () => {
     bag = [];
     checkoutRequestId = null;
+    checkoutRequestSecret = null;
     saveBag();
     updateBagUI(false);
     renderMenu();
@@ -1542,8 +1861,22 @@
     if (img.complete && img.naturalWidth === 0) applyImagePlaceholder(img);
   });
 
-  // Boot: load live menu & settings from Supabase
+  // Boot: load live menu & settings from Supabase + handle ?history= recovery link
   renderFreebieOptions();
+  try {
+    const bootParams = new URLSearchParams(window.location.search);
+    const incomingHistory = (bootParams.get('history') || '').trim();
+    if (incomingHistory.length >= 32 && incomingHistory.length <= 128 && /^[A-Za-z0-9_-]+$/.test(incomingHistory)) {
+      setHistoryToken(incomingHistory);
+      bootParams.delete('history');
+      const cleanedSearch = bootParams.toString();
+      const nextUrl = window.location.pathname + (cleanedSearch ? `?${cleanedSearch}` : '') + window.location.hash;
+      window.history.replaceState({}, '', nextUrl);
+      setTimeout(() => openMyOrders(), 120);
+    }
+  } catch {
+    // Ignore URL errors
+  }
   renderRecentOrdersBar();
   updateBagUI(false);
   loadCatalog();

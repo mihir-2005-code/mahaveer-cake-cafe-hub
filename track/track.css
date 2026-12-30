@@ -83,6 +83,19 @@
   color: var(--ink-muted);
 }
 
+.track-status-desc {
+  margin: 8px 0 0;
+  font-size: 0.92rem;
+  color: var(--ink-secondary);
+  max-width: 56ch;
+}
+
+.track-alert--cancelled {
+  background: #f3ede6;
+  border-color: rgba(110, 90, 75, 0.35);
+  color: #5b473a;
+}
+
 .track-status-stack {
   display: flex;
   flex-direction: column;

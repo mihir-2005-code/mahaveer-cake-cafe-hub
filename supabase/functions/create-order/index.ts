@@ -1,45 +1,156 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import {
+  CORS_HEADERS,
+  generateRecoveryCode,
+  isValidToken,
+  isValidUuid,
+  json,
+  randomHex,
+  randomToken,
+  sha256Hex,
+} from "../_shared/crypto.ts";
+import { sendOrderNotification } from "../_shared/whatsapp.ts";
 
-const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
-
-function json(status: number, body: Record<string, unknown>) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...CORS_HEADERS, "Content-Type": "application/json", "Cache-Control": "no-store" },
-  });
-}
-
-function bytesToBase64Url(bytes: Uint8Array): string {
-  let binary = "";
-  for (const b of bytes) binary += String.fromCharCode(b);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-function bytesToHex(bytes: Uint8Array): string {
-  return Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-async function sha256Hex(input: string): Promise<string> {
-  const data = new TextEncoder().encode(input);
-  const hash = await crypto.subtle.digest("SHA-256", data);
-  return bytesToHex(new Uint8Array(hash));
-}
-
-function isValidUuid(v: unknown): v is string {
-  return typeof v === "string" &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
-}
+const DEFAULT_SITE_URL = "https://mihir-2005-code.github.io/mahaveer-cake-cafe-hub";
+const GRANT_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 interface IncomingItem {
   product_id?: unknown;
   variant_id?: unknown;
   extra_cheese?: unknown;
   quantity?: unknown;
+}
+
+function getSiteBaseUrl(): string {
+  return (Deno.env.get("PUBLIC_SITE_URL") || DEFAULT_SITE_URL).replace(/\/+$/, "");
+}
+
+async function createTrackingGrant(
+  supabase: ReturnType<typeof createClient>,
+  orderId: string,
+  purpose: "history" | "duplicate_recovery"
+): Promise<{ token: string; path: string } | null> {
+  const token = randomToken(32);
+  const tokenHash = await sha256Hex(token);
+  const expiresAt = new Date(Date.now() + GRANT_TTL_MS).toISOString();
+
+  const { error } = await supabase.from("order_tracking_grants").insert({
+    order_id: orderId,
+    token_hash: tokenHash,
+    purpose,
+    expires_at: expiresAt,
+  });
+
+  if (error) {
+    console.error("Failed to create tracking grant", { code: error.code, purpose });
+    return null;
+  }
+
+  return { token, path: `track/?token=${encodeURIComponent(token)}` };
+}
+
+async function buildDuplicateResponse(
+  supabase: ReturnType<typeof createClient>,
+  existingOrder: {
+    id: string;
+    order_number: string;
+    order_status: string;
+    payment_status: string;
+    payment_method: string;
+    fulfillment_type: string;
+    free_treat_selected: string | null;
+    subtotal: number;
+    total_amount: number;
+    idempotency_secret_hash: string | null;
+    created_at: string;
+  },
+  settings: { upi_enabled?: boolean; upi_id?: string | null; upi_payee_name?: string | null },
+  clientRequestSecret: string,
+  historyVaultId: string | null
+): Promise<Response> {
+  // Verify caller legitimately owns this duplicate checkout attempt
+  let callerVerified = false;
+
+  if (clientRequestSecret && existingOrder.idempotency_secret_hash) {
+    const providedHash = await sha256Hex(clientRequestSecret);
+    if (providedHash === existingOrder.idempotency_secret_hash) {
+      callerVerified = true;
+    }
+  }
+
+  if (!callerVerified && historyVaultId) {
+    const { data: link } = await supabase
+      .from("customer_vault_orders")
+      .select("id")
+      .eq("vault_id", historyVaultId)
+      .eq("order_id", existingOrder.id)
+      .maybeSingle();
+    if (link) callerVerified = true;
+  }
+
+  // If unverified caller happened to reuse a client_request_id, never leak order details or tracking token!
+  if (!callerVerified) {
+    return json(200, {
+      duplicate: true,
+      verified_owner: false,
+      order_number: existingOrder.order_number,
+      order_status: existingOrder.order_status,
+      message: "This order was already submitted. Open your saved tracking link or My Orders to view live status.",
+    });
+  }
+
+  const [{ data: items }, grant] = await Promise.all([
+    supabase
+      .from("order_items")
+      .select("product_name, variant_label, extra_cheese, quantity, unit_price, subtotal")
+      .eq("order_id", existingOrder.id)
+      .order("created_at", { ascending: true }),
+    createTrackingGrant(supabase, existingOrder.id, "duplicate_recovery"),
+  ]);
+
+  const body: Record<string, unknown> = {
+    duplicate: true,
+    verified_owner: true,
+    order_number: existingOrder.order_number,
+    order_status: existingOrder.order_status,
+    payment_status: existingOrder.payment_status,
+    payment_method: existingOrder.payment_method,
+    fulfillment_type: existingOrder.fulfillment_type,
+    free_treat_selected: existingOrder.free_treat_selected,
+    subtotal: Number(existingOrder.subtotal),
+    total_amount: Number(existingOrder.total_amount),
+    created_at: existingOrder.created_at,
+    items: (items || []).map((i) => ({
+      product_name: i.product_name,
+      variant_label: i.variant_label,
+      extra_cheese: i.extra_cheese,
+      quantity: i.quantity,
+      unit_price: Number(i.unit_price),
+      subtotal: Number(i.subtotal),
+    })),
+    message: "This order was already placed safely. Here is your live tracking link.",
+  };
+
+  if (grant) {
+    body.tracking_token = grant.token;
+    body.tracking_path = grant.path;
+  }
+
+  if (
+    existingOrder.payment_method === "upi" &&
+    existingOrder.payment_status !== "paid" &&
+    settings.upi_enabled &&
+    settings.upi_id
+  ) {
+    body.upi_details = {
+      upi_id: settings.upi_id,
+      payee_name: settings.upi_payee_name,
+      amount: Number(existingOrder.total_amount),
+    };
+  }
+
+  return json(200, body);
 }
 
 Deno.serve(async (req: Request) => {
@@ -81,6 +192,30 @@ Deno.serve(async (req: Request) => {
     return json(503, { error: "The cafe is not accepting online orders right now. Please call us directly." });
   }
 
+  // Optional existing guest history session token (to attach new orders to the same PostgreSQL vault)
+  let historyVaultId: string | null = null;
+  const incomingHistoryToken = typeof payload.history_token === "string" ? payload.history_token.trim() : "";
+  if (incomingHistoryToken && isValidToken(incomingHistoryToken)) {
+    const incomingHash = await sha256Hex(incomingHistoryToken);
+    const { data: sess } = await supabase
+      .from("customer_vault_sessions")
+      .select("id, vault_id")
+      .eq("session_token_hash", incomingHash)
+      .maybeSingle();
+    if (sess?.vault_id) {
+      historyVaultId = sess.vault_id;
+      await supabase
+        .from("customer_vault_sessions")
+        .update({ last_used_at: new Date().toISOString() })
+        .eq("id", sess.id);
+    }
+  }
+
+  // Optional per-attempt secret for verified duplicate tracking recovery
+  const rawReqSecret = typeof payload.client_request_secret === "string" ? payload.client_request_secret.trim() : "";
+  const clientRequestSecret = rawReqSecret && isValidToken(rawReqSecret) ? rawReqSecret : "";
+  const idempotencySecretHash = clientRequestSecret ? await sha256Hex(clientRequestSecret) : null;
+
   // 2. Validate idempotency key (optional UUID per checkout attempt)
   let clientRequestId: string | null = null;
   if (payload.client_request_id !== undefined && payload.client_request_id !== null && payload.client_request_id !== "") {
@@ -89,21 +224,16 @@ Deno.serve(async (req: Request) => {
     }
     clientRequestId = payload.client_request_id;
 
-    // If already processed, return duplicate notice safely (never expose another token)
     const { data: existingOrder } = await supabase
       .from("orders")
-      .select("order_number, order_status, total_amount, created_at")
+      .select(
+        "id, order_number, order_status, payment_status, payment_method, fulfillment_type, free_treat_selected, subtotal, total_amount, idempotency_secret_hash, created_at"
+      )
       .eq("client_request_id", clientRequestId)
       .maybeSingle();
 
     if (existingOrder) {
-      return json(200, {
-        duplicate: true,
-        order_number: existingOrder.order_number,
-        order_status: existingOrder.order_status,
-        total_amount: Number(existingOrder.total_amount),
-        message: "This order was already submitted.",
-      });
+      return await buildDuplicateResponse(supabase, existingOrder, settings, clientRequestSecret, historyVaultId);
     }
   }
 
@@ -158,7 +288,6 @@ Deno.serve(async (req: Request) => {
 
   const parsedItems: { product_id: string; variant_id: string | null; extra_cheese: boolean; quantity: number }[] = [];
   const productIds = new Set<string>();
-  const variantIds = new Set<string>();
 
   for (const raw of payload.items as IncomingItem[]) {
     if (!raw || typeof raw !== "object") {
@@ -173,7 +302,6 @@ Deno.serve(async (req: Request) => {
         return json(400, { error: "Invalid variant ID." });
       }
       variantId = raw.variant_id;
-      variantIds.add(variantId);
     }
     const qty = Number(raw.quantity);
     if (!Number.isInteger(qty) || qty < 1 || qty > 50) {
@@ -276,7 +404,7 @@ Deno.serve(async (req: Request) => {
     });
   }
 
-  // 7. Server-side ₹999+ complimentary treat validation
+  // 7. Server-side complimentary treat validation
   const threshold = Number(settings.free_treat_threshold);
   const allowedFreebies: string[] = Array.isArray(settings.free_treat_options) ? settings.free_treat_options : [];
   let freeTreatSelected: string | null = null;
@@ -288,78 +416,106 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  // 8. Generate cryptographically secure tracking token (store ONLY SHA-256 hash!)
-  const tokenBytes = crypto.getRandomValues(new Uint8Array(32));
-  const trackingToken = bytesToBase64Url(tokenBytes);
+  // 8. Ensure a persistent guest order vault exists (ZERO raw credentials stored!)
+  let createdVaultCredentials: { history_token: string; recovery_code: string } | null = null;
+  let targetVaultId = historyVaultId;
+
+  if (!targetVaultId) {
+    const recoveryCode = generateRecoveryCode();
+    const recoveryCodeHash = await sha256Hex(recoveryCode);
+    const historyToken = randomToken(32);
+    const sessionTokenHash = await sha256Hex(historyToken);
+
+    const { data: vaultRow, error: vaultErr } = await supabase
+      .from("customer_order_vaults")
+      .insert({ recovery_code_hash: recoveryCodeHash })
+      .select("id")
+      .single();
+
+    if (!vaultErr && vaultRow?.id) {
+      const { error: sessErr } = await supabase.from("customer_vault_sessions").insert({
+        vault_id: vaultRow.id,
+        session_token_hash: sessionTokenHash,
+      });
+      if (!sessErr) {
+        targetVaultId = vaultRow.id;
+        createdVaultCredentials = { history_token: historyToken, recovery_code: recoveryCode };
+      } else {
+        console.error("Failed to create vault session", { code: sessErr.code });
+      }
+    } else if (vaultErr) {
+      console.error("Failed to create order vault", { code: vaultErr.code });
+    }
+  }
+
+  // 9. Generate cryptographically secure tracking token (store ONLY SHA-256 hash!)
+  const trackingToken = randomToken(32);
   const trackingTokenHash = await sha256Hex(trackingToken);
-
-  const channelBytes = crypto.getRandomValues(new Uint8Array(16));
-  const realtimeChannel = bytesToHex(channelBytes);
-
+  const realtimeChannel = randomHex(16);
   const initialPaymentStatus = paymentMethod === "upi" ? "pending_verification" : "unpaid";
 
-  // 9. Insert order (always status = 'pending')
-  const { data: createdOrder, error: orderErr } = await supabase
-    .from("orders")
-    .insert({
-      client_request_id: clientRequestId,
-      customer_name: customerName,
-      customer_phone: customerPhone,
-      delivery_address: fulfillmentType === "delivery" ? deliveryAddress : null,
-      fulfillment_type: fulfillmentType,
-      special_instructions: specialInstructions || null,
-      subtotal: computedSubtotal,
-      total_amount: computedSubtotal,
-      free_treat_selected: freeTreatSelected,
-      payment_method: paymentMethod,
-      payment_status: initialPaymentStatus,
-      order_status: "pending",
-      tracking_token_hash: trackingTokenHash,
-      realtime_channel: realtimeChannel,
-    })
-    .select("id, order_number, subtotal, total_amount, payment_method, payment_status, order_status, free_treat_selected, created_at")
-    .single();
+  // 10. Atomically create order + items + initial pending timeline row + vault link
+  const { data: createdOrder, error: rpcErr } = await supabase.rpc("create_order_atomic", {
+    p_client_request_id: clientRequestId,
+    p_idempotency_secret_hash: idempotencySecretHash,
+    p_customer_name: customerName,
+    p_customer_phone: customerPhone,
+    p_delivery_address: fulfillmentType === "delivery" ? deliveryAddress : null,
+    p_fulfillment_type: fulfillmentType,
+    p_special_instructions: specialInstructions || null,
+    p_subtotal: computedSubtotal,
+    p_total_amount: computedSubtotal,
+    p_free_treat_selected: freeTreatSelected,
+    p_payment_method: paymentMethod,
+    p_payment_status: initialPaymentStatus,
+    p_tracking_token_hash: trackingTokenHash,
+    p_realtime_channel: realtimeChannel,
+    p_items: orderItemRows,
+    p_vault_id: targetVaultId,
+    p_initial_note: "Order received — waiting for cafe confirmation.",
+  });
 
-  if (orderErr || !createdOrder) {
-    if (orderErr?.code === "23505" && clientRequestId) {
+  if (rpcErr || !createdOrder) {
+    if (rpcErr?.code === "23505" && clientRequestId) {
       const { data: dup } = await supabase
         .from("orders")
-        .select("order_number, order_status, total_amount")
+        .select(
+          "id, order_number, order_status, payment_status, payment_method, fulfillment_type, free_treat_selected, subtotal, total_amount, idempotency_secret_hash, created_at"
+        )
         .eq("client_request_id", clientRequestId)
         .maybeSingle();
       if (dup) {
-        return json(200, {
-          duplicate: true,
-          order_number: dup.order_number,
-          order_status: dup.order_status,
-          total_amount: Number(dup.total_amount),
-          message: "This order was already submitted.",
-        });
+        return await buildDuplicateResponse(supabase, dup, settings, clientRequestSecret, historyVaultId);
       }
     }
+    console.error("create_order_atomic failed", { code: rpcErr?.code });
     return json(500, { error: "Could not place order. Please try again." });
   }
 
-  // 10. Insert order items & initial status history
-  const itemsToInsert = orderItemRows.map((row) => ({ ...row, order_id: createdOrder.id }));
-  const { error: itemsErr } = await supabase.from("order_items").insert(itemsToInsert);
-  if (itemsErr) {
-    await supabase.from("orders").delete().eq("id", createdOrder.id);
-    return json(500, { error: "Could not save order items. Please try again." });
-  }
+  const orderId = String(createdOrder.id);
+  const orderNumber = String(createdOrder.order_number);
+  const trackingPath = `track/?token=${encodeURIComponent(trackingToken)}`;
+  const fullTrackingUrl = `${getSiteBaseUrl()}/${trackingPath}`;
 
-  await supabase.from("order_status_history").insert({
-    order_id: createdOrder.id,
-    status: "pending",
-    note: "Order received — waiting for cafe confirmation.",
+  // 11. Trigger order confirmation notification (non-fatal if unconfigured or fails)
+  const notification = await sendOrderNotification(supabase, {
+    orderId,
+    orderNumber,
+    customerName,
+    customerPhone,
+    totalAmount: Number(createdOrder.total_amount),
+    fulfillmentType,
+    eventType: "order_placed",
+    trackingUrl: fullTrackingUrl,
+    recoveryCode: createdVaultCredentials?.recovery_code || null,
   });
 
-  // 11. Return safe confirmation payload + ONE-TIME raw tracking token
+  // 12. Return safe confirmation payload + ONE-TIME raw tracking token
   const responseBody: Record<string, unknown> = {
     duplicate: false,
-    order_number: createdOrder.order_number,
+    order_number: orderNumber,
     tracking_token: trackingToken,
-    tracking_path: `track/?token=${encodeURIComponent(trackingToken)}`,
+    tracking_path: trackingPath,
     realtime_channel: realtimeChannel,
     subtotal: Number(createdOrder.subtotal),
     total_amount: Number(createdOrder.total_amount),
@@ -377,7 +533,13 @@ Deno.serve(async (req: Request) => {
       unit_price: i.unit_price,
       subtotal: i.subtotal,
     })),
+    notification,
   };
+
+  if (createdVaultCredentials) {
+    responseBody.history_token = createdVaultCredentials.history_token;
+    responseBody.recovery_code = createdVaultCredentials.recovery_code;
+  }
 
   if (paymentMethod === "upi" && settings.upi_enabled && settings.upi_id) {
     responseBody.upi_details = {

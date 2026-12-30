@@ -1,34 +1,17 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { CORS_HEADERS, isValidToken, json, maskPhone, sha256Hex } from "../_shared/crypto.ts";
 
-const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+const STATUS_DESCRIPTIONS: Record<string, string> = {
+  pending: "We have received your order and are waiting for the cafe to confirm it.",
+  accepted: "Your order has been accepted and queued for preparation.",
+  preparing: "Our kitchen is freshly preparing your order.",
+  ready: "Your order is ready!",
+  out_for_delivery: "Your order is on the way to your delivery address.",
+  completed: "Your order has been completed. Thank you for ordering from Mahaveer Cake & Cafe Hub!",
+  rejected: "Sorry, the cafe could not accept this order right now.",
+  cancelled: "This order has been cancelled.",
 };
-
-function json(status: number, body: Record<string, unknown>) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...CORS_HEADERS, "Content-Type": "application/json", "Cache-Control": "no-store" },
-  });
-}
-
-function bytesToHex(bytes: Uint8Array): string {
-  return Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-async function sha256Hex(input: string): Promise<string> {
-  const data = new TextEncoder().encode(input);
-  const hash = await crypto.subtle.digest("SHA-256", data);
-  return bytesToHex(new Uint8Array(hash));
-}
-
-function maskPhone(phone: string): string {
-  const digits = phone.replace(/\D/g, "");
-  if (digits.length < 4) return "****";
-  return `••••••${digits.slice(-4)}`;
-}
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -51,9 +34,8 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  // Cryptographic token must be present and well-formed (32 bytes base64url ≈ 43 chars)
-  if (token.length < 32 || token.length > 128 || !/^[A-Za-z0-9_-]+$/.test(token)) {
-    return json(400, { error: "Invalid tracking link." });
+  if (!isValidToken(token)) {
+    return json(400, { error: "Invalid tracking link format." });
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -67,23 +49,61 @@ Deno.serve(async (req: Request) => {
   });
 
   const tokenHash = await sha256Hex(token);
+  const selectCols =
+    "id, order_number, customer_name, customer_phone, fulfillment_type, special_instructions, subtotal, total_amount, free_treat_selected, payment_method, payment_status, order_status, realtime_channel, created_at, updated_at";
 
-  const { data: order, error: orderErr } = await supabase
+  // 1. Primary lookup: permanent per-order tracking token hash
+  let { data: order, error: orderErr } = await supabase
     .from("orders")
-    .select(
-      "id, order_number, customer_name, customer_phone, fulfillment_type, special_instructions, subtotal, total_amount, free_treat_selected, payment_method, payment_status, order_status, realtime_channel, created_at, updated_at"
-    )
+    .select(selectCols)
     .eq("tracking_token_hash", tokenHash)
     .maybeSingle();
 
   if (orderErr) {
+    console.error("track-order primary lookup error", { code: orderErr.code });
     return json(500, { error: "Could not look up order." });
   }
+
+  // 2. Secondary lookup: expiring single-order tracking grant (from history or duplicate recovery)
+  if (!order) {
+    const { data: grant, error: grantErr } = await supabase
+      .from("order_tracking_grants")
+      .select("order_id, expires_at")
+      .eq("token_hash", tokenHash)
+      .maybeSingle();
+
+    if (grantErr) {
+      console.error("track-order grant lookup error", { code: grantErr.code });
+      return json(500, { error: "Could not look up order." });
+    }
+
+    if (grant) {
+      if (new Date(grant.expires_at).getTime() < Date.now()) {
+        return json(410, {
+          error:
+            "This temporary tracking link has expired. Open My Orders or use your Recovery Code to generate a fresh link.",
+          expired: true,
+        });
+      }
+
+      const res = await supabase
+        .from("orders")
+        .select(selectCols)
+        .eq("id", grant.order_id)
+        .maybeSingle();
+
+      if (res.error) {
+        return json(500, { error: "Could not look up order." });
+      }
+      order = res.data;
+    }
+  }
+
   if (!order) {
     return json(404, { error: "Order not found for this tracking link." });
   }
 
-  const [{ data: items }, { data: history }, { data: settings }] = await Promise.all([
+  const [{ data: items, error: itemsErr }, { data: history, error: histErr }, { data: settings }] = await Promise.all([
     supabase
       .from("order_items")
       .select("product_name, variant_label, extra_cheese, quantity, unit_price, subtotal")
@@ -91,9 +111,10 @@ Deno.serve(async (req: Request) => {
       .order("created_at", { ascending: true }),
     supabase
       .from("order_status_history")
-      .select("status, note, created_at")
+      .select("id, status, note, created_at")
       .eq("order_id", order.id)
-      .order("created_at", { ascending: true }),
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true }),
     supabase
       .from("store_settings")
       .select("upi_enabled, upi_id, upi_payee_name")
@@ -101,7 +122,18 @@ Deno.serve(async (req: Request) => {
       .maybeSingle(),
   ]);
 
+  if (itemsErr || histErr) {
+    console.error("track-order detail fetch failed", { itemsErr: itemsErr?.code, histErr: histErr?.code });
+    return json(500, { error: "Could not load order timeline." });
+  }
+
   const firstName = (order.customer_name || "").split(/\s+/)[0] || "Guest";
+  const statusDescription =
+    order.order_status === "ready" && order.fulfillment_type === "delivery"
+      ? "Your order is packed and ready for dispatch."
+      : order.order_status === "ready"
+        ? "Your order is ready for pickup at the counter!"
+        : STATUS_DESCRIPTIONS[order.order_status] || "";
 
   const responseBody: Record<string, unknown> = {
     order_number: order.order_number,
@@ -115,6 +147,7 @@ Deno.serve(async (req: Request) => {
     payment_method: order.payment_method,
     payment_status: order.payment_status,
     order_status: order.order_status,
+    status_description: statusDescription,
     realtime_channel: order.realtime_channel,
     created_at: order.created_at,
     updated_at: order.updated_at,
@@ -126,7 +159,12 @@ Deno.serve(async (req: Request) => {
       unit_price: Number(i.unit_price),
       subtotal: Number(i.subtotal),
     })),
-    timeline: history || [],
+    timeline: (history || []).map((h) => ({
+      id: h.id,
+      status: h.status,
+      note: h.note,
+      created_at: h.created_at,
+    })),
   };
 
   if (

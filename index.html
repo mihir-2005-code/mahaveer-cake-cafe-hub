@@ -1046,6 +1046,19 @@
               </p>
             </div>
 
+            <p class="success-notif-note" id="successNotificationNote" hidden></p>
+
+            <div class="recovery-box" id="successRecoveryBox" hidden>
+              <strong class="recovery-box__title">Access Orders From Any Device</strong>
+              <p class="recovery-box__text">
+                Save this private recovery code to view your order history after clearing browser data or on another phone:
+              </p>
+              <div class="recovery-box__code-row">
+                <code class="recovery-box__code" id="successRecoveryCode">—</code>
+                <button type="button" class="btn btn--outline btn--sm-inline" id="copyRecoveryCodeBtn">Copy</button>
+              </div>
+            </div>
+
             <div class="success-actions">
               <a href="track/" class="btn btn--primary btn--lg btn--full" id="trackOrderLink">
                 Track Your Order &rarr;
@@ -1071,7 +1084,7 @@
         <div class="bag-drawer__head">
           <div>
             <h2 id="myOrdersTitle" class="bag-drawer__title">My Orders</h2>
-            <p class="bag-drawer__sub">Orders placed on this device &middot; Live status</p>
+            <p class="bag-drawer__sub">Saved securely &middot; Accessible on any device</p>
           </div>
           <button type="button" class="icon-close" id="closeMyOrdersBtn" aria-label="Close my orders">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -1080,17 +1093,66 @@
           </button>
         </div>
 
-        <div class="bag-items" id="myOrdersList">
-          <div class="bag-empty">
-            <p class="bag-empty__title">No orders yet</p>
-            <p class="bag-empty__text">Orders you place on this device will appear here with live tracking links.</p>
+        <div class="bag-items" id="myOrdersDrawerScroll">
+          <div class="recovery-box recovery-box--compact" id="myOrdersSyncBanner" hidden>
+            <div class="recovery-box__sync-top">
+              <div>
+                <strong class="recovery-box__title">Your Recovery Code</strong>
+                <code class="recovery-box__code" id="drawerRecoveryCode">—</code>
+              </div>
+              <button type="button" class="btn btn--outline btn--sm-inline" id="drawerCopyRecoveryBtn">Copy</button>
+            </div>
+            <button type="button" class="link-btn" id="drawerCopyHistoryLinkBtn">Copy cross-device history link</button>
           </div>
+
+          <div id="myOrdersList">
+            <div class="bag-empty">
+              <p class="bag-empty__title">No orders yet</p>
+              <p class="bag-empty__text">Orders you place will be stored securely and appear here with live tracking links.</p>
+            </div>
+          </div>
+
+          <details class="orders-restore-box" id="ordersRestoreDetails">
+            <summary>Restore orders or import a tracking link</summary>
+            <div class="orders-restore-box__body">
+              <form id="restoreHistoryForm" class="orders-restore-form">
+                <label for="restoreCodeInput">Recovery Code (from another device)</label>
+                <div class="orders-restore-row">
+                  <input
+                    type="text"
+                    id="restoreCodeInput"
+                    placeholder="MH-XXXX-XXXX-XXXX"
+                    autocomplete="off"
+                    maxlength="20"
+                    required
+                  />
+                  <button type="submit" class="btn btn--primary btn--sm-inline" id="restoreCodeBtn">Restore</button>
+                </div>
+              </form>
+
+              <form id="importOrderForm" class="orders-restore-form">
+                <label for="importTokenInput">Import an older order tracking link</label>
+                <div class="orders-restore-row">
+                  <input
+                    type="text"
+                    id="importTokenInput"
+                    placeholder="Paste track/?token=... link"
+                    autocomplete="off"
+                    required
+                  />
+                  <button type="submit" class="btn btn--outline btn--sm-inline" id="importOrderBtn">Import</button>
+                </div>
+              </form>
+
+              <p class="orders-restore-msg" id="historyActionMsg" hidden></p>
+            </div>
+          </details>
         </div>
 
         <div class="bag-drawer__foot" id="myOrdersFooter" hidden>
           <div class="bag-secondary-actions" style="justify-content: space-between; align-items: center;">
-            <span style="font-size:0.78rem; color: var(--ink-muted);">Saved locally on this browser</span>
-            <button type="button" class="link-btn link-btn--muted" id="clearHistoryBtn">Clear History</button>
+            <span style="font-size:0.78rem; color: var(--ink-muted);">Orders are stored in the cafe database</span>
+            <button type="button" class="link-btn link-btn--muted" id="clearHistoryBtn">Sign Out Device</button>
           </div>
         </div>
       </div>

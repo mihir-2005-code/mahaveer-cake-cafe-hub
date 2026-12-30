@@ -206,7 +206,7 @@
       const { data: orders, error: ordErr } = await supabaseClient
         .from('orders')
         .select(
-          'id, order_number, customer_name, customer_phone, delivery_address, fulfillment_type, special_instructions, subtotal, total_amount, free_treat_selected, payment_method, payment_status, order_status, created_at, updated_at, order_items(product_name, variant_label, extra_cheese, quantity, unit_price, subtotal)'
+          'id, order_number, customer_name, customer_phone, delivery_address, fulfillment_type, special_instructions, subtotal, total_amount, free_treat_selected, payment_method, payment_status, order_status, created_at, updated_at, order_items(product_name, variant_label, extra_cheese, quantity, unit_price, subtotal), order_notifications(event_type, status, error_message, sent_at)'
         )
         .order('created_at', { ascending: false })
         .limit(200);
@@ -331,6 +331,18 @@
       .map((order) => {
         const modeLabel = order.fulfillment_type === 'delivery' ? 'Home Delivery' : 'Pickup';
         const items = Array.isArray(order.order_items) ? order.order_items : [];
+        const notifs = Array.isArray(order.order_notifications) ? order.order_notifications : [];
+        const sentCount = notifs.filter((n) => n.status === 'sent').length;
+        const failedCount = notifs.filter((n) => n.status === 'failed').length;
+        const skippedCount = notifs.filter((n) => n.status === 'skipped_unconfigured').length;
+        let notifBadgeHtml = '';
+        if (failedCount > 0) {
+          notifBadgeHtml = `<span class="notif-chip notif-chip--failed" title="Check Supabase order_notifications for error details">WA: ${failedCount} failed</span>`;
+        } else if (sentCount > 0) {
+          notifBadgeHtml = `<span class="notif-chip notif-chip--sent">WA: ${sentCount} sent</span>`;
+        } else if (skippedCount > 0) {
+          notifBadgeHtml = `<span class="notif-chip notif-chip--skipped_unconfigured" title="WhatsApp Business API secrets not configured yet">WA: Not configured</span>`;
+        }
         const buttons = getActionButtons(order);
 
         return `<article class="order-card${order.order_status === 'pending' ? ' order-card--pending' : ''}">
@@ -342,6 +354,7 @@
             <div class="order-card__badges">
               <span class="status-badge status-badge--${escapeHtml(order.order_status)}">${escapeHtml(STATUS_LABELS[order.order_status] || order.order_status)}</span>
               <span class="pay-badge pay-badge--${escapeHtml(order.payment_status)}">${escapeHtml(PAYMENT_STATUS_LABELS[order.payment_status] || order.payment_status)}</span>
+              ${notifBadgeHtml}
             </div>
           </div>
 
@@ -444,7 +457,16 @@
         throw new Error(result.error || 'Could not update order.');
       }
 
-      showToast(`${action.orderNum} updated!`);
+      const notes = [`${action.orderNum} updated!`];
+      if (result.broadcast_sent === false && !result.unchanged) {
+        notes.push('(polling fallback will sync customer)');
+      }
+      if (result.notification?.status === 'sent') {
+        notes.push('WhatsApp sent');
+      } else if (result.notification?.status === 'failed') {
+        notes.push('WhatsApp failed');
+      }
+      showToast(notes.join(' · '));
       await loadOrders();
     } catch (err) {
       ordersError.textContent = err.message || 'Order update failed.';

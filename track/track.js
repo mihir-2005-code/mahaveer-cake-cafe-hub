@@ -1,6 +1,7 @@
 /* ==========================================================================
    Mahaveer Cake & Cafe Hub — Live Customer Order Tracking
-   Uses token-verified `track-order` Edge Function + PII-free Realtime Broadcast
+   Token-verified `track-order` Edge Function + PII-free Realtime Broadcast
+   + continuous 12s visibility-aware polling fallback + safe auto-reconnect
    ========================================================================== */
 
 (() => {
@@ -9,6 +10,8 @@
   const CONFIG = window.APP_CONFIG || {};
   const SUPABASE_URL = CONFIG.SUPABASE_URL || '';
   const SUPABASE_KEY = CONFIG.SUPABASE_PUBLISHABLE_KEY || '';
+  const POLL_INTERVAL_MS = 12000;
+  const FETCH_TIMEOUT_MS = 10000;
 
   const supabaseClient =
     window.supabase && SUPABASE_URL && SUPABASE_KEY
@@ -24,6 +27,17 @@
     out_for_delivery: 'Out for Delivery',
     completed: 'Completed',
     cancelled: 'Cancelled',
+  };
+
+  const STATUS_DESCRIPTIONS = {
+    pending: 'We have received your order and are waiting for the cafe to confirm it.',
+    accepted: 'Your order has been accepted and queued for preparation.',
+    preparing: 'Our kitchen is freshly preparing your order.',
+    ready: 'Your order is ready!',
+    out_for_delivery: 'Your order is on the way to your delivery address.',
+    completed: 'Order completed. Thank you for ordering from Mahaveer Cake & Cafe Hub!',
+    rejected: 'Sorry, the cafe could not accept this order right now.',
+    cancelled: 'This order has been cancelled.',
   };
 
   const PAYMENT_LABELS = {
@@ -50,6 +64,7 @@
 
   const orderNumberEl = document.getElementById('orderNumber');
   const orderMetaEl = document.getElementById('orderMeta');
+  const statusDescEl = document.getElementById('statusDesc');
   const statusBadgeEl = document.getElementById('statusBadge');
   const livePillEl = document.getElementById('livePill');
   const liveTextEl = document.getElementById('liveText');
@@ -78,7 +93,17 @@
 
   let currentOrder = null;
   let realtimeSub = null;
+  let activeChannelKey = '';
+  let isSubscribing = false;
+  let isRealtimeConnected = false;
   let pollTimer = null;
+  let reconnectTimer = null;
+  let reconnectAttempt = 0;
+  let fetchInFlight = false;
+  let pendingRefetch = false;
+  let lastKnownStatus = null;
+  let lastKnownPayment = null;
+  let pageUnloading = false;
   let toastTimer = null;
 
   function escapeHtml(value) {
@@ -114,16 +139,30 @@
     }
   }
 
+  function isOrderSettled(order) {
+    if (!order) return false;
+    if (order.order_status === 'rejected' || order.order_status === 'cancelled') return true;
+    return order.order_status === 'completed' && order.payment_status === 'paid';
+  }
+
+  function updateLiveIndicator(stateLabel, isLive) {
+    if (!livePillEl || !liveTextEl) return;
+    livePillEl.classList.toggle('is-live', Boolean(isLive));
+    liveTextEl.textContent = stateLabel;
+  }
+
   function showToast(message) {
     toastEl.textContent = message;
     toastEl.hidden = false;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       toastEl.hidden = true;
-    }, 2800);
+    }, 3000);
   }
 
   function showError(title, message) {
+    stopPollingFallback();
+    teardownRealtime();
     trackLoading.hidden = true;
     trackContent.hidden = true;
     trackError.hidden = false;
@@ -146,7 +185,12 @@
   }
 
   function renderOrder(order) {
+    const prevStatus = lastKnownStatus;
+    const prevPayment = lastKnownPayment;
     currentOrder = order;
+    lastKnownStatus = order.order_status;
+    lastKnownPayment = order.payment_status;
+
     trackLoading.hidden = true;
     trackError.hidden = true;
     trackContent.hidden = false;
@@ -155,12 +199,26 @@
     const modeLabel = order.fulfillment_type === 'delivery' ? 'Home Delivery' : 'Pickup';
     orderMetaEl.textContent = `${modeLabel} · ${order.customer_first_name} (${order.customer_phone_masked}) · Placed ${formatIST(order.created_at)}`;
 
+    const desc =
+      order.status_description ||
+      (order.order_status === 'ready' && order.fulfillment_type === 'delivery'
+        ? 'Your order is packed and ready for dispatch.'
+        : order.order_status === 'ready'
+          ? 'Your order is ready for pickup at the counter!'
+          : STATUS_DESCRIPTIONS[order.order_status] || '');
+    if (statusDescEl) {
+      statusDescEl.hidden = !desc;
+      statusDescEl.textContent = desc;
+    }
+
     statusBadgeEl.className = `status-badge status-badge--${order.order_status}`;
     statusBadgeEl.textContent = STATUS_LABELS[order.order_status] || order.order_status;
 
-    // Progress stepper
+    // Progress stepper (Rejected & Cancelled use distinct alert banners instead)
     const steps = getStepsForOrder(order);
-    const isTerminalBad = order.order_status === 'rejected' || order.order_status === 'cancelled';
+    const isRejected = order.order_status === 'rejected';
+    const isCancelled = order.order_status === 'cancelled';
+    const isTerminalBad = isRejected || isCancelled;
     const currentIdx = steps.findIndex((s) => s.key === order.order_status);
 
     progressStepsEl.hidden = isTerminalBad;
@@ -180,10 +238,10 @@
 
     if (isTerminalBad) {
       terminalBannerEl.hidden = false;
-      terminalBannerEl.textContent =
-        order.order_status === 'rejected'
-          ? 'This order was rejected by the cafe. Please call +91 77355 66669 if you have questions.'
-          : 'This order has been cancelled.';
+      terminalBannerEl.className = isCancelled ? 'track-alert track-alert--cancelled' : 'track-alert';
+      terminalBannerEl.textContent = isRejected
+        ? 'This order was rejected by the cafe. Please call +91 77355 66669 if you have questions.'
+        : 'This order has been cancelled. Please call +91 77355 66669 if you need assistance.';
     } else {
       terminalBannerEl.hidden = true;
     }
@@ -199,9 +257,17 @@
       trackUpiBox.hidden = true;
     }
 
-    // Timeline
+    // Authoritative timeline from database (newest first)
     const timeline = Array.isArray(order.timeline) ? order.timeline : [];
-    timelineEl.innerHTML = timeline
+    const seenKeys = new Set();
+    const dedupedTimeline = timeline.filter((entry) => {
+      const key = entry.id || `${entry.status}|${entry.created_at}`;
+      if (seenKeys.has(key)) return false;
+      seenKeys.add(key);
+      return true;
+    });
+
+    timelineEl.innerHTML = dedupedTimeline
       .slice()
       .reverse()
       .map(
@@ -248,6 +314,21 @@
     } else {
       instructionsBox.hidden = true;
     }
+
+    // Notify customer when authoritative state changes (from either Realtime OR polling)
+    if (prevStatus && prevStatus !== order.order_status) {
+      showToast(`Status updated: ${STATUS_LABELS[order.order_status] || order.order_status}`);
+    } else if (prevPayment && prevPayment !== order.payment_status) {
+      showToast(`Payment updated: ${PAYMENT_STATUS_LABELS[order.payment_status] || order.payment_status}`);
+    }
+
+    if (isOrderSettled(order)) {
+      stopPollingFallback();
+      updateLiveIndicator('Order finalized', false);
+    } else {
+      // Keep polling fallback active while visible even when Realtime is connected!
+      startPollingFallback();
+    }
   }
 
   async function fetchOrder({ silent = false } = {}) {
@@ -263,6 +344,15 @@
       return null;
     }
 
+    if (fetchInFlight) {
+      pendingRefetch = true;
+      return currentOrder;
+    }
+
+    fetchInFlight = true;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+
     try {
       const res = await fetch(`${SUPABASE_URL}/functions/v1/track-order`, {
         method: 'POST',
@@ -271,15 +361,19 @@
           apikey: SUPABASE_KEY,
         },
         body: JSON.stringify({ token: trackingToken }),
+        signal: controller.signal,
       });
 
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        if (!silent) {
-          showError(
-            res.status === 404 ? 'Order not found' : 'Unable to load order',
-            data.error || 'Please verify your tracking link or call the cafe.'
-          );
+        if (!silent || res.status === 410 || res.status === 404) {
+          const title =
+            res.status === 410
+              ? 'Tracking link expired'
+              : res.status === 404
+                ? 'Order not found'
+                : 'Unable to load order';
+          showError(title, data.error || 'Please verify your tracking link or call the cafe.');
         }
         return null;
       }
@@ -289,18 +383,27 @@
     } catch {
       if (!silent) {
         showError('Connection error', 'Could not reach the tracking service. Please try again.');
+      } else if (!isRealtimeConnected && !isOrderSettled(currentOrder)) {
+        updateLiveIndicator('Reconnecting…', false);
       }
       return null;
+    } finally {
+      clearTimeout(timeout);
+      fetchInFlight = false;
+      if (pendingRefetch && !pageUnloading) {
+        pendingRefetch = false;
+        fetchOrder({ silent: true });
+      }
     }
   }
 
   function startPollingFallback() {
-    if (pollTimer) return;
+    if (pollTimer || pageUnloading || isOrderSettled(currentOrder)) return;
     pollTimer = setInterval(() => {
-      if (document.visibilityState === 'visible') {
+      if (document.visibilityState === 'visible' && !isOrderSettled(currentOrder)) {
         fetchOrder({ silent: true });
       }
-    }, 12000);
+    }, POLL_INTERVAL_MS);
   }
 
   function stopPollingFallback() {
@@ -310,55 +413,80 @@
     }
   }
 
+  function clearReconnectTimer() {
+    if (reconnectTimer) {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+    }
+  }
+
+  function teardownRealtime() {
+    clearReconnectTimer();
+    isSubscribing = false;
+    isRealtimeConnected = false;
+    if (realtimeSub && supabaseClient) {
+      try {
+        supabaseClient.removeChannel(realtimeSub);
+      } catch {
+        // Ignore teardown errors
+      }
+    }
+    realtimeSub = null;
+  }
+
+  function scheduleReconnect() {
+    if (pageUnloading || reconnectTimer || !activeChannelKey || isOrderSettled(currentOrder)) return;
+    const delay = Math.min(30000, 2000 * Math.pow(2, reconnectAttempt));
+    reconnectAttempt = Math.min(reconnectAttempt + 1, 5);
+    reconnectTimer = setTimeout(() => {
+      reconnectTimer = null;
+      if (!pageUnloading && !isOrderSettled(currentOrder)) {
+        teardownRealtime();
+        subscribeRealtime(activeChannelKey);
+      }
+    }, delay);
+  }
+
   function subscribeRealtime(channelKey) {
-    if (!supabaseClient || !channelKey || realtimeSub) return;
+    if (!supabaseClient || !channelKey || realtimeSub || isSubscribing || pageUnloading) return;
+    if (isOrderSettled(currentOrder)) return;
 
+    activeChannelKey = channelKey;
+    isSubscribing = true;
     const topic = `order:${channelKey}`;
+
     realtimeSub = supabaseClient
-      .channel(topic, { config: { broadcast: { self: false } } })
+      .channel(topic, {
+        config: {
+          broadcast: { self: false },
+          private: false,
+        },
+      })
       .on('broadcast', { event: 'status_update' }, (msg) => {
-        const update = msg?.payload;
-        if (!update || !currentOrder) return;
-
-        const nextStatus = update.order_status || currentOrder.order_status;
-        const statusChanged = nextStatus !== currentOrder.order_status;
-        const paymentChanged = Boolean(update.payment_status && update.payment_status !== currentOrder.payment_status);
-
-        currentOrder.order_status = nextStatus;
-        if (update.payment_status) {
-          currentOrder.payment_status = update.payment_status;
-        }
-        if (update.updated_at) {
-          currentOrder.updated_at = update.updated_at;
-        }
-        if (statusChanged) {
-          currentOrder.timeline = [
-            ...(currentOrder.timeline || []),
-            {
-              status: nextStatus,
-              note: update.note || null,
-              created_at: update.updated_at || new Date().toISOString(),
-            },
-          ];
-          showToast(`Status updated: ${STATUS_LABELS[nextStatus] || nextStatus}`);
-        } else if (paymentChanged) {
-          showToast(`Payment updated: ${PAYMENT_STATUS_LABELS[update.payment_status] || update.payment_status}`);
-        }
-
-        renderOrder(currentOrder);
-        // Resync full authoritative timeline from server
+        if (!msg?.payload || !currentOrder) return;
+        // Always fetch authoritative order + timeline from server (prevents drift & duplicates)
         fetchOrder({ silent: true });
       })
       .subscribe((status) => {
+        isSubscribing = false;
         if (status === 'SUBSCRIBED') {
-          livePillEl.classList.add('is-live');
-          liveTextEl.textContent = 'Live updates active';
-          stopPollingFallback();
+          isRealtimeConnected = true;
+          reconnectAttempt = 0;
+          clearReconnectTimer();
+          if (!isOrderSettled(currentOrder)) {
+            updateLiveIndicator('Live updates active', true);
+            // Keep polling fallback active alongside Realtime while visible
+            startPollingFallback();
+          }
+          // Immediately resync in case an update occurred while connecting
           if (currentOrder) fetchOrder({ silent: true });
         } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-          livePillEl.classList.remove('is-live');
-          liveTextEl.textContent = 'Auto-refreshing…';
-          startPollingFallback();
+          isRealtimeConnected = false;
+          if (!isOrderSettled(currentOrder)) {
+            updateLiveIndicator('Auto-refreshing every 12s', false);
+            startPollingFallback();
+            scheduleReconnect();
+          }
         }
       });
   }
@@ -382,26 +510,40 @@
   const syncIfActive = () => {
     if (document.visibilityState === 'visible' && currentOrder) {
       fetchOrder({ silent: true });
+      if (!isOrderSettled(currentOrder)) {
+        startPollingFallback();
+        if (!realtimeSub && activeChannelKey) {
+          subscribeRealtime(activeChannelKey);
+        }
+      }
     }
   };
 
   document.addEventListener('visibilitychange', syncIfActive);
   window.addEventListener('focus', syncIfActive);
-  window.addEventListener('online', syncIfActive);
+  window.addEventListener('online', () => {
+    reconnectAttempt = 0;
+    syncIfActive();
+    if (!isRealtimeConnected && activeChannelKey && !isOrderSettled(currentOrder)) {
+      teardownRealtime();
+      subscribeRealtime(activeChannelKey);
+    }
+  });
   window.addEventListener('pageshow', (e) => {
-    if (e.persisted && currentOrder) fetchOrder({ silent: true });
+    pageUnloading = false;
+    if (e.persisted && currentOrder) {
+      syncIfActive();
+    }
   });
   window.addEventListener('pagehide', () => {
+    pageUnloading = true;
     stopPollingFallback();
-    if (realtimeSub && supabaseClient) {
-      supabaseClient.removeChannel(realtimeSub);
-      realtimeSub = null;
-    }
+    teardownRealtime();
   });
 
   (async () => {
     const order = await fetchOrder();
-    if (order && order.realtime_channel) {
+    if (order && order.realtime_channel && !isOrderSettled(order)) {
       subscribeRealtime(order.realtime_channel);
     }
   })();

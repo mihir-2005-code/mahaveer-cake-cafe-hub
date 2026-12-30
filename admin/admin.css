@@ -289,6 +289,34 @@
   color: var(--accent-forest);
 }
 
+.notif-chip {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-cream);
+  color: var(--ink-secondary);
+}
+
+.notif-chip--sent {
+  background: #e7f4ec;
+  border-color: rgba(36, 92, 60, 0.25);
+  color: var(--accent-forest);
+}
+
+.notif-chip--failed {
+  background: #fdeceb;
+  border-color: rgba(180, 50, 40, 0.28);
+  color: var(--accent-nonveg);
+}
+
+.notif-chip--skipped_unconfigured {
+  background: #f6efe4;
+  border-color: rgba(168, 124, 52, 0.3);
+  color: #7c5616;
+}
+
 .pay-badge--unpaid {
   background: #f5ece2;
   color: var(--ink-secondary);
