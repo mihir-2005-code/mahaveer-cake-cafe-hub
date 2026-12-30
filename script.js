@@ -403,6 +403,7 @@
           category_name: cat ? cat.name : 'Menu',
           desc: p.description || '',
           price: Number(p.price),
+          image_url: p.image_url || null,
           badge: p.badge || null,
           diet: p.is_vegetarian ? 'veg' : 'nonveg',
           allow_extra_cheese: p.allow_extra_cheese,
@@ -689,26 +690,46 @@
                 </div>`
               : `<button type="button" class="add-btn" data-add-item="${escapeHtml(item.id)}">+ Add</button>`;
 
+          const hasImg = Boolean(item.image_url);
+          const mediaMarkup = hasImg
+            ? `<div class="menu-card__media">
+                <img
+                  class="menu-card__img"
+                  src="${escapeHtml(item.image_url)}"
+                  alt="${escapeHtml(item.name)}"
+                  loading="lazy"
+                  decoding="async"
+                  width="480"
+                  height="300"
+                  onerror="this.closest('.menu-card__media').hidden = true;"
+                />
+                ${item.badge ? `<span class="menu-card__badge menu-card__badge--overlay">${escapeHtml(item.badge)}</span>` : ''}
+              </div>`
+            : '';
+
           return `<article class="menu-card${enterClass}" style="--stagger: ${stagger}" data-item-id="${escapeHtml(item.id)}">
-            <div>
-              <div class="menu-card__top">
-                <div class="menu-card__title-wrap">
-                  <div class="menu-card__meta-line">
-                    <span class="fssai-mark ${fssaiClass}" title="${dietLabel}" aria-label="${dietLabel}"></span>
-                    <span>${escapeHtml(item.category_name)}</span>
+            ${mediaMarkup}
+            <div class="menu-card__body">
+              <div>
+                <div class="menu-card__top">
+                  <div class="menu-card__title-wrap">
+                    <div class="menu-card__meta-line">
+                      <span class="fssai-mark ${fssaiClass}" title="${dietLabel}" aria-label="${dietLabel}"></span>
+                      <span>${escapeHtml(item.category_name)}</span>
+                    </div>
+                    <h3 class="menu-card__name">${escapeHtml(item.name)}</h3>
                   </div>
-                  <h3 class="menu-card__name">${escapeHtml(item.name)}</h3>
+                  ${!hasImg && item.badge ? `<span class="menu-card__badge">${escapeHtml(item.badge)}</span>` : ''}
                 </div>
-                ${item.badge ? `<span class="menu-card__badge">${escapeHtml(item.badge)}</span>` : ''}
+                ${item.desc ? `<p class="menu-card__desc">${escapeHtml(item.desc)}</p>` : ''}
               </div>
-              ${item.desc ? `<p class="menu-card__desc">${escapeHtml(item.desc)}</p>` : ''}
-            </div>
-            <div>
-              ${sizeMarkup}
-              ${cheeseMarkup}
-              <div class="menu-card__foot" style="margin-top: ${sizeMarkup || cheeseMarkup ? '12px' : '0'};">
-                <span class="menu-price${priceClass}">${formatINR(info.price)}</span>
-                ${actionMarkup}
+              <div>
+                ${sizeMarkup}
+                ${cheeseMarkup}
+                <div class="menu-card__foot" style="margin-top: ${sizeMarkup || cheeseMarkup ? '12px' : '0'};">
+                  <span class="menu-price${priceClass}">${formatINR(info.price)}</span>
+                  ${actionMarkup}
+                </div>
               </div>
             </div>
           </article>`;

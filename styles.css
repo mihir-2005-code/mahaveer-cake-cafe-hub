@@ -1300,16 +1300,63 @@ button {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  padding: 18px 18px 16px;
+  padding: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 14px;
   transition:
     border-color 0.24s cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
     transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
+}
+
+.menu-card__media {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  width: 100%;
+  background: linear-gradient(135deg, #efe6d8 0%, #e4d6c2 100%);
+  overflow: hidden;
+}
+
+.menu-card__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.menu-card:hover .menu-card__img {
+  transform: scale(1.06);
+}
+
+.menu-card__media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(26, 16, 12, 0.14) 0%, rgba(26, 16, 12, 0) 42%, rgba(26, 16, 12, 0.18) 100%);
+  pointer-events: none;
+}
+
+.menu-card__badge--overlay {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  background: rgba(255, 251, 245, 0.94);
+  backdrop-filter: blur(6px);
+  color: var(--accent-terracotta);
+  box-shadow: 0 4px 12px rgba(26, 16, 12, 0.14);
+}
+
+.menu-card__body {
+  padding: 15px 16px 15px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .menu-card.is-entering {
