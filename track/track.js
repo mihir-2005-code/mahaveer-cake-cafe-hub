@@ -111,6 +111,7 @@
   };
   let selectedRating = 0;
   let feedbackSubmittedLocal = false;
+  let scrolledToFeedback = false;
 
   let currentOrder = null;
   let realtimeSub = null;
@@ -343,6 +344,10 @@
         const alreadyDone = Boolean(order.feedback_submitted || feedbackSubmittedLocal);
         if (feedbackFormWrap) feedbackFormWrap.hidden = alreadyDone;
         if (feedbackDone) feedbackDone.hidden = !alreadyDone;
+        if (window.location.hash === '#feedbackSection' && !scrolledToFeedback) {
+          scrolledToFeedback = true;
+          setTimeout(() => feedbackSection.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
+        }
       } else {
         feedbackSection.hidden = true;
       }
@@ -616,7 +621,7 @@
         }
       } finally {
         submitFeedbackBtn.disabled = false;
-        submitFeedbackBtn.textContent = 'Send Private Feedback';
+        submitFeedbackBtn.textContent = 'Submit Rating & Review';
       }
     });
   }

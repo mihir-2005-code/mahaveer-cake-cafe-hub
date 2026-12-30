@@ -63,7 +63,7 @@ async function loadVaultOrdersWithGrants(
   const { data: orders, error: ordErr } = await supabase
     .from("orders")
     .select(
-      "id, order_number, fulfillment_type, payment_method, payment_status, order_status, free_treat_selected, subtotal, total_amount, created_at, updated_at, order_items(product_name, variant_label, extra_cheese, quantity, unit_price, subtotal)"
+      "id, order_number, fulfillment_type, payment_method, payment_status, order_status, free_treat_selected, subtotal, total_amount, created_at, updated_at, order_items(product_name, variant_label, extra_cheese, quantity, unit_price, subtotal), order_feedback(id)"
     )
     .in("id", orderIds)
     .order("created_at", { ascending: false })
@@ -106,6 +106,9 @@ async function loadVaultOrdersWithGrants(
       payment_method: o.payment_method,
       payment_status: o.payment_status,
       order_status: o.order_status,
+      feedback_submitted: Array.isArray(o.order_feedback)
+        ? o.order_feedback.length > 0
+        : Boolean(o.order_feedback && (o.order_feedback as { id?: string }).id),
       free_treat_selected: o.free_treat_selected,
       subtotal: Number(o.subtotal),
       total_amount: Number(o.total_amount),

@@ -13,8 +13,8 @@
       href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="../styles.css?v=20261230a" />
-    <link rel="stylesheet" href="track.css?v=20261230a" />
+    <link rel="stylesheet" href="../styles.css?v=20261230b" />
+    <link rel="stylesheet" href="track.css?v=20261230b" />
   </head>
   <body>
     <header class="site-header is-scrolled">
@@ -146,10 +146,10 @@
 
           <section class="track-card feedback-card" id="feedbackSection" hidden>
             <div id="feedbackFormWrap">
-              <span class="eyebrow">Private Feedback</span>
-              <h2 class="track-section-title feedback-title">How was your order?</h2>
+              <span class="eyebrow">Private Rating &amp; Review</span>
+              <h2 class="track-section-title feedback-title">Rate &amp; Review Your Order</h2>
               <p class="feedback-privacy-note">
-                Only visible to the Mahaveer Cake &amp; Cafe Hub team &mdash; your feedback is never shown publicly on the website.
+                Only visible to the Mahaveer Cake &amp; Cafe Hub team &mdash; your rating and review are never shown publicly on the website.
               </p>
 
               <form id="feedbackForm" class="feedback-form">
@@ -163,12 +163,12 @@
                 </div>
 
                 <div class="field">
-                  <label for="feedbackComment">Your message (optional)</label>
+                  <label for="feedbackComment">Write a review (optional)</label>
                   <textarea
                     id="feedbackComment"
                     rows="3"
                     maxlength="1000"
-                    placeholder="Share what you liked or how we can do better..."
+                    placeholder="Tell us about the taste, freshness, packaging, or delivery..."
                   ></textarea>
                   <span class="feedback-char-count" id="feedbackCharCount">0 / 1000</span>
                 </div>
@@ -176,7 +176,7 @@
                 <p class="feedback-error" id="feedbackError" role="alert" hidden></p>
 
                 <button type="submit" class="btn btn--primary" id="submitFeedbackBtn">
-                  Send Private Feedback
+                  Submit Rating &amp; Review
                 </button>
               </form>
             </div>
@@ -207,7 +207,7 @@
     <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" defer></script>
-    <script src="../config.js?v=20261230a" defer></script>
-    <script src="track.js?v=20261230a" defer></script>
+    <script src="../config.js?v=20261230b" defer></script>
+    <script src="track.js?v=20261230b" defer></script>
   </body>
 </html>

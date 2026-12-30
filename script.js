@@ -949,11 +949,22 @@
           ${itemsText ? `<p class="history-card__items">${escapeHtml(itemsText)}</p>` : ''}
           <div class="history-card__foot">
             <span class="history-card__total">${formatINR(o.total_amount || 0)}</span>
-            ${
-              trackHref
-                ? `<a href="${escapeHtml(trackHref)}" class="btn btn--primary history-track-btn">Track Order &rarr;</a>`
-                : '<span class="history-card__time">Link unavailable</span>'
-            }
+            <div class="history-card__actions">
+              ${
+                status === 'completed' && trackHref
+                  ? o.feedback_submitted
+                    ? '<span class="history-rated-pill">Rated &#10003;</span>'
+                    : `<a href="${escapeHtml(trackHref)}#feedbackSection" class="btn history-rate-btn">Rate Order &#9733;</a>`
+                  : ''
+              }
+              ${
+                trackHref
+                  ? `<a href="${escapeHtml(trackHref)}" class="btn btn--primary history-track-btn">${
+                      status === 'completed' ? 'View Order &rarr;' : 'Track Order &rarr;'
+                    }</a>`
+                  : '<span class="history-card__time">Link unavailable</span>'
+              }
+            </div>
           </div>
         </article>`;
       })
@@ -1036,6 +1047,7 @@
             payment_method: live.payment_method || o.payment_method,
             order_status: live.order_status,
             payment_status: live.payment_status,
+            feedback_submitted: Boolean(live.feedback_submitted),
             total_amount: live.total_amount,
             created_at: live.created_at || o.created_at,
             items: Array.isArray(live.items) && live.items.length ? live.items : o.items,
